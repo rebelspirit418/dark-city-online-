@@ -174,7 +174,6 @@ namespace DarkCity.EditorTools
         [MenuItem("Dark City/Build Windows")]
         public static void BuildWindows()
         {
-            EnableInputSystem();
             PlayerSettings.companyName = "DarkCity";
             PlayerSettings.productName = "Dark City Online";
             PlayerSettings.defaultIsNativeResolution = true;
