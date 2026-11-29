@@ -1,4 +1,4 @@
-# Cloud Windows build via game-ci
+# Cloud Windows build via game-ci (Unity 6.3 LTS)
 name: Build Windows
 
 on:
