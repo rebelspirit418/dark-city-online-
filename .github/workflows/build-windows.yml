@@ -56,3 +56,30 @@ jobs:
           name: DarkCityOnline-Windows
           path: build/StandaloneWindows64
           retention-days: 14
+
+  report:
+    needs: build
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish build errors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JOB=$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs --jq '.jobs[] | select(.name=="build") | .id')
+          gh api repos/${{ github.repository }}/actions/jobs/$JOB/logs > /tmp/build.log || true
+          grep -nE "error CS[0-9]+|[Ee]rror:|Exception|Compilation failed|Scripts have compiler errors|BuildFailedException" /tmp/build.log | head -200 > /tmp/errors.txt || true
+          head -15 /tmp/errors.txt | while IFS= read -r l; do echo "::error::${l:0:900}"; done
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan ci-logs
+          git rm -rfq .
+          tail -c 3000000 /tmp/build.log > build.log
+          cp /tmp/errors.txt errors.txt
+          git add build.log errors.txt
+          git commit -qm "Build log for run ${{ github.run_id }}"
+          git push -f origin ci-logs
