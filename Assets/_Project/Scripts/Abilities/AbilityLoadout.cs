@@ -48,6 +48,8 @@ namespace DarkCity.Abilities
 
         void Update()
         {
+            var gun = GetComponent<Gunplay>();
+            if (gun && gun.Drawn) return; // number keys switch guns while armed
             int i = InputReader.AbilityPressed;
             if (i < 0 || !slots[i] || Time.time < _readyAt[i]) return;
             _readyAt[i] = Time.time + slots[i].cooldown;

@@ -30,14 +30,7 @@ namespace DarkCity.Combat
         {
             _nav = GetComponent<NavMeshAgent>();
             _hp = GetComponent<Health>();
-            switch (rank)
-            {
-                case EnemyRank.Thug: Set(3.5f, 7f, 2.0f, 0.45f, 0f, 60f); break;
-                case EnemyRank.Security: Set(4.5f, 10f, 1.6f, 0.38f, 0.1f, 90f); break;
-                case EnemyRank.Operative: Set(6f, 14f, 1.2f, 0.3f, 0.25f, 140f); break;
-                case EnemyRank.Agent: Set(9f, 25f, 0.8f, 0.22f, 0.55f, 400f); break;
-            }
-            _nav.speed = moveSpeed;
+            ApplyRank(rank);
             _hp.Died += () =>
             {
                 _nav.isStopped = true;
@@ -46,6 +39,20 @@ namespace DarkCity.Combat
                 Destroy(gameObject, 6f);
             };
             _hp.Damaged += (_, __) => { if (Random.value < dodgeChance) Dodge(); };
+        }
+
+        /// <summary>Sets stats for a rank. Call after AddComponent to change the default rank.</summary>
+        public void ApplyRank(EnemyRank r)
+        {
+            rank = r;
+            switch (r)
+            {
+                case EnemyRank.Thug: Set(3.5f, 7f, 2.0f, 0.45f, 0f, 60f); break;
+                case EnemyRank.Security: Set(4.5f, 10f, 1.6f, 0.38f, 0.1f, 90f); break;
+                case EnemyRank.Operative: Set(6f, 14f, 1.2f, 0.3f, 0.25f, 140f); break;
+                case EnemyRank.Agent: Set(9f, 25f, 0.8f, 0.22f, 0.55f, 400f); break;
+            }
+            _nav.speed = moveSpeed;
         }
 
         void Set(float speed, float dmg, float cd, float tel, float dodge, float health)

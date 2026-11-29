@@ -89,6 +89,11 @@ namespace DarkCity.Core
         public static bool DodgePressed => (K != null && K.qKey.wasPressedThisFrame) || (G != null && G.buttonEast.wasPressedThisFrame);
         public static bool JumpPressed => (K != null && K.spaceKey.wasPressedThisFrame) || (G != null && G.buttonSouth.wasPressedThisFrame);
         public static bool CameraResetPressed => (K != null && K.cKey.wasPressedThisFrame) || (G != null && G.rightStickButton.wasPressedThisFrame);
+        public static bool DrawWeaponPressed => (K != null && K.gKey.wasPressedThisFrame) || (G != null && G.dpad.down.wasPressedThisFrame);
+        public static bool FireHeld => (M != null && M.leftButton.isPressed) || (G != null && G.rightTrigger.isPressed);
+        public static bool AimHeld => (M != null && M.rightButton.isPressed) || (G != null && G.leftTrigger.isPressed);
+        public static bool ReloadPressed => (K != null && K.tKey.wasPressedThisFrame) || (G != null && G.dpad.left.wasPressedThisFrame);
+
         public static bool FocusPressed => (K != null && K.rKey.wasPressedThisFrame) || (G != null && G.leftShoulder.wasPressedThisFrame);
         public static bool BlockHeld => (K != null && K.leftCtrlKey.isPressed) || (G != null && G.leftTrigger.isPressed);
         public static int AbilityPressed
