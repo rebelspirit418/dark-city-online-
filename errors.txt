@@ -1,0 +1,29 @@
+1300:2026-11-29T23:43:20.3766226Z Start importing Packages/com.unity.ai.navigation/ValidationExceptions.json using Guid(203bedb65db239c4aa5d9cf073cd3b73) (TextScriptImporter) -> (artifact id: 'b0adf71f88467c8339d665a36ccdf3e8') in 0.000991523 seconds
+1601:2026-11-29T23:43:30.3713924Z [Licensing::Module] Error: Access token is unavailable; failed to update
+5329:2026-11-29T23:44:47.5067780Z Shader warning in 'TraceRays': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5339:2026-11-29T23:44:47.5181428Z Shader warning in 'RisEstimation': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5347:2026-11-29T23:44:47.5252052Z Start importing Packages/com.unity.test-framework.performance/ValidationExceptions.json using Guid(a23a55c69f9544b56a85639e7258ea1d) (TextScriptImporter) -> (artifact id: '0de6bb025ea649b84fc90771cdd733ed') in 0.000793128 seconds
+5352:2026-11-29T23:44:47.5299977Z Start importing Packages/com.unity.burst/ValidationExceptions.json using Guid(f383c015504b380698ba4a8681b1223e) (TextScriptImporter) -> (artifact id: '8d75c1c9149a09976b774814c76d48d4') in 0.000779738 seconds
+5357:2026-11-29T23:44:47.5383050Z Shader warning in 'TraceRenderingLayerMask': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5362:2026-11-29T23:44:47.5450644Z Shader warning in 'UniformEstimation': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5369:2026-11-29T23:44:47.5521519Z Shader warning in 'TraceTransparentRays': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5400:2026-11-29T23:44:48.6745102Z Start importing Packages/com.unity.inputsystem/ValidationExceptions.json using Guid(d9fe79419851eee4e8c90f7d0f934859) (TextScriptImporter) -> (artifact id: '1e7ff8dfdd7263375100ea86f135763c') in 0.000782463 seconds
+5405:2026-11-29T23:44:48.6792699Z Start importing Packages/com.unity.render-pipelines.universal/ValidationExceptions.json using Guid(3afe581e949e3cc489c978bd8e000c4b) (TextScriptImporter) -> (artifact id: '8676c928f375d84056c4d7aea32a74f8') in 0.000810564 seconds
+5408:2026-11-29T23:44:48.6847431Z Shader warning in 'DynamicGISkyOcclusion': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5414:2026-11-29T23:44:48.6899074Z Start importing Packages/com.unity.searcher/ValidationExceptions.json using Guid(8a0fd4a8e3885488e9afc7e5e7ead9c6) (TextScriptImporter) -> (artifact id: '217c3114d5f41579590338b584649c06') in 0.000808451 seconds
+5422:2026-11-29T23:44:48.7190854Z Shader warning in 'TraceRaysAndFetchAttributes': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5434:2026-11-29T23:44:48.7304098Z Shader warning in 'RestirCandidateTemporal': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5445:2026-11-29T23:44:48.7402651Z Start importing Packages/com.unity.mathematics/ValidationExceptions.json using Guid(5ed727127196a4ecc90e24e2cd7af338) (TextScriptImporter) -> (artifact id: '4cc76c19a2de3daa0998756408ae203b') in 0.000755392 seconds
+5451:2026-11-29T23:44:48.7458998Z Start importing Packages/com.unity.collections/pvpExceptions.json using Guid(fee59c2b2318a7e4fa7a2c2af28d9553) (TextScriptImporter) -> (artifact id: '60d196066ebe5d77ae9b5d301a29dd0f') in 0.000878054 seconds
+5458:2026-11-29T23:44:48.7522892Z Start importing Packages/com.unity.collections/ValidationExceptions.json using Guid(6fe576033d6a2424c888d599967457a2) (TextScriptImporter) -> (artifact id: 'c9f8697c0a0a80eb43810ec222c42c01') in 0.000736104 seconds
+5465:2026-11-29T23:44:48.7617226Z Shader warning in 'TraceVirtualOffset': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5641:2026-11-29T23:44:50.1462773Z Shader warning in 'UniformEstimation': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5642:2026-11-29T23:44:50.1532133Z Shader warning in 'DynamicGISkyOcclusion': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5643:2026-11-29T23:44:50.1534326Z Shader warning in 'TraceRays': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5644:2026-11-29T23:44:50.1535728Z Shader warning in 'RisEstimation': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5645:2026-11-29T23:44:50.1564448Z Shader warning in 'TraceTransparentRays': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5646:2026-11-29T23:44:50.1566508Z Shader warning in 'TraceRaysAndFetchAttributes': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5647:2026-11-29T23:44:50.1587300Z Shader warning in 'RestirCandidateTemporal': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5648:2026-11-29T23:44:50.1600881Z Shader warning in 'TraceRenderingLayerMask': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5649:2026-11-29T23:44:50.1631800Z Shader warning in 'TraceVirtualOffset': Compilation failed: Platform doesn't support Ray Tracing Shader compilation.
+5669:2026-11-29T23:45:02.0343573Z UnityEngine.Rendering.RenderPipelineGlobalSettingsUtils:TryEnsure<UnityEngine.Rendering.Universal.UniversalRenderPipelineGlobalSettings, UnityEngine.Rendering.Universal.UniversalRenderPipeline> (UnityEngine.Rendering.Universal.UniversalRenderPipelineGlobalSettings&,string,bool,System.Exception&) (at ./Library/PackageCache/com.unity.render-pipelines.core@64078f80c815/Runtime/RenderPipeline/RenderPipelineGlobalSettingsUtils.cs:126)
