@@ -1,0 +1,7 @@
+[
+  { "missionId": "tutorial_wake",   "title": "Wake Up Call",        "faction": "none",        "levelRequired": 1, "rewardXp": 150, "rewardMoney": 200,  "factionStanding": 0 },
+  { "missionId": "ward_patrol_01",  "title": "Quiet Streets",       "faction": "wardens",     "levelRequired": 2, "rewardXp": 250, "rewardMoney": 400,  "factionStanding": 15 },
+  { "missionId": "signal_tag_01",   "title": "Paint The Wall",      "faction": "free_signal", "levelRequired": 2, "rewardXp": 250, "rewardMoney": 350,  "factionStanding": 15 },
+  { "missionId": "broker_drop_01",  "title": "Dead Drop",           "faction": "brokers",     "levelRequired": 2, "rewardXp": 220, "rewardMoney": 600,  "factionStanding": 15 },
+  { "missionId": "agent_escape_01", "title": "Run",                 "faction": "none",        "levelRequired": 4, "rewardXp": 600, "rewardMoney": 1000, "factionStanding": 0 }
+]
