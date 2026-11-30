@@ -24,6 +24,8 @@ namespace DarkCity.EditorTools
     /// </summary>
     public static class CiBuild
     {
+        static GameObject HumanPrefab;
+
         const string ScenePath = "Assets/_Project/Scenes/Prototype.unity";
 
         [MenuItem("Dark City/Generate Prototype Scene")]
@@ -32,6 +34,11 @@ namespace DarkCity.EditorTools
             EnsureUrp();
             Directory.CreateDirectory("Assets/_Project/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Skinned Mixamo human (or null -> procedural humanoids) shared by every character in the scene.
+            HumanPrefab = MixamoRig.Setup();
+            var library = new GameObject("Humanoid Library").AddComponent<DarkCity.Animation.HumanoidLibrary>();
+            library.humanPrefab = HumanPrefab;
 
             var moonGo = new GameObject("Moon");
             var moon = moonGo.AddComponent<Light>();
@@ -151,8 +158,7 @@ namespace DarkCity.EditorTools
             player.AddComponent<FocusMeter>();
             player.AddComponent<MartialCombat>();
             player.AddComponent<Gunplay>();
-            player.AddComponent<DarkCity.Animation.ProceduralHumanoid>();
-            player.AddComponent<DarkCity.Animation.ProceduralAnimator>();
+            DarkCity.Animation.HumanoidVisuals.Attach(player, HumanPrefab);
 
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
@@ -214,8 +220,17 @@ namespace DarkCity.EditorTools
                 eyes.transform.localPosition = new Vector3(0f, 0.78f, 0.12f);
                 eyes.transform.localScale = new Vector3(0.14f, 0.03f, 0.02f);
                 eyes.GetComponent<Renderer>().sharedMaterial = eyeMat;
-                ped.AddComponent<DarkCity.Animation.ProceduralHumanoid>().skinColor = new Color((float)(0.4 + rngPed.NextDouble() * 0.4), (float)(0.3 + rngPed.NextDouble() * 0.3), (float)(0.25 + rngPed.NextDouble() * 0.25));
-                ped.AddComponent<DarkCity.Animation.ProceduralAnimator>();
+                DarkCity.Animation.HumanoidVisuals.Attach(ped, HumanPrefab, h => h.skinColor = new Color((float)(0.4 + rngPed.NextDouble() * 0.4), (float)(0.3 + rngPed.NextDouble() * 0.3), (float)(0.25 + rngPed.NextDouble() * 0.25)), (float)(0.94 + rngPed.NextDouble() * 0.1));
+                var head = DarkCity.Animation.HumanoidVisuals.Head(ped);
+                if (head)
+                {
+                    // Glowing eyes ride on the head bone so they follow the animation.
+                    eyes.transform.SetParent(head, true);
+                    eyes.transform.position = head.position + ped.transform.forward * 0.1f + Vector3.up * 0.07f;
+                    eyes.transform.rotation = ped.transform.rotation;
+                    eyes.transform.localScale = Vector3.one;
+                    eyes.transform.localScale = new Vector3(0.12f / eyes.transform.lossyScale.x, 0.02f / eyes.transform.lossyScale.y, 0.02f / eyes.transform.lossyScale.z);
+                }
                 var npc = ped.AddComponent<PossessedNpc>();
                 npc.eyeRenderers = new[] { eyes.GetComponent<Renderer>() };
             }
@@ -357,8 +372,7 @@ namespace DarkCity.EditorTools
             go.GetComponent<Renderer>().sharedMaterial = mat;
             var zone = go.AddComponent<SphereCollider>();
             zone.isTrigger = true; zone.radius = 1.8f;
-            go.AddComponent<DarkCity.Animation.ProceduralHumanoid>();
-            go.AddComponent<DarkCity.Animation.ProceduralAnimator>();
+            DarkCity.Animation.HumanoidVisuals.Attach(go, HumanPrefab);
             var c = go.AddComponent<T>();
             if (c is ProximityMenu pm) pm.displayName = name;
             return c;

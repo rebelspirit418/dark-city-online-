@@ -60,8 +60,7 @@ namespace DarkCity.Progression
                 cc.height = 1.9f; cc.radius = 0.35f;
                 go.AddComponent<Health>();
                 go.AddComponent<AgentAI>();
-                go.AddComponent<Animation.ProceduralHumanoid>();
-                go.AddComponent<Animation.ProceduralAnimator>();
+                Animation.HumanoidVisuals.Attach(go);
             }
             int r = (int)rank;
             if (rankMaterials != null && r < rankMaterials.Length && rankMaterials[r])
