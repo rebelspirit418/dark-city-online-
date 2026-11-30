@@ -26,10 +26,12 @@ plus a standalone .NET 8 server in `Server/`. Read `docs/DESIGN.md` for the desi
 | World | Hardline (spawn, fast travel, loadout, save point), NightSky (always night), BuildingDoor + InteriorSpawn (enterable buildings) |
 | Npc | PossessedNpc (wanders, green code eyes, turns hostile; more likely at high alert) |
 | Progression | OperativeProgress (XP/levels/money/inventory save), SystemAlert (calm/watched/hunted/lockdown), EnemySpawner, OperativeLife (alert from fights/shots, respawn at hardline) |
-| UI | CharacterCreator (text-only narration, no voice-over), OperativeHud (prototype) |
-| Net | NetClient (TCP JSON lines), RemotePlayerManager |
+| UI | CharacterCreator (text-only narration), OperativeHud, UiState, ProximityMenu, ConnectScreen, ChatUi, InventoryMenu, VendorMenu, AbilityTrainer, HardlineTravelMenu, MissionContact, SocialPrompts |
+| Data | GameData (client copy of Server/*.json in StreamingAssets/Data, regenerate when server data changes) |
+| Animation | AnimEvents, ProceduralHumanoid, ProceduralAnimator (locomotion, attacks, block, wall run) |
+| Net | NetClient (TCP JSON lines, protocol v2, heartbeat), RemotePlayerManager, NetGameBridge (kills, missions, hardlines, teleports, PvP, world events) |
 | Shared | Protocol |
-| Server | Program, GameServer, Session, CharacterStore, MissionCatalog, Json, Log |
+| Server | Program, GameServer (+ .Economy .Progress .Social .Admin partials), Session, Party, CharacterStore, Catalogs, MissionCatalog, Json, Log; data: items/abilities/hardlines/missions/server.json |
 
 ## Status
 Compiles and builds. Windows .exe is produced by GitHub Actions (`.github/workflows/build-windows.yml`, game-ci, Unity 6000.3.27f2).
