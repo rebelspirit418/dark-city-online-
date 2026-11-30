@@ -19,7 +19,20 @@ public class Session
     public DateTime LastMoveAt = DateTime.UtcNow;
     public DateTime LastChatAt = DateTime.MinValue;
     public DateTime LastAttackAt = DateTime.MinValue;
+    public DateTime LastSeen = DateTime.UtcNow;
     public int Strikes;
+
+    // Rate limiting
+    public int MsgThisSecond;
+    public long MsgSecond;
+    public readonly Queue<DateTime> RecentKills = new();
+
+    // Social
+    public Party Party;
+    public string PendingPartyFrom;       // session id that invited us
+    public string PendingDuelFrom;        // session id that challenged us
+    public string DuelWith;               // session id of current duel opponent
+    public bool IsAdmin;
 
     readonly TcpClient _tcp;
     readonly Channel<string> _out = Channel.CreateBounded<string>(new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.DropOldest });

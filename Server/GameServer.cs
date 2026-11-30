@@ -6,40 +6,41 @@ using DarkCity.Shared;
 namespace DarkCity.Server;
 
 /// <summary>
-/// Authoritative-lite server: validates logins, movement speed, chat rate, attack range and mission rewards.
-/// Broadcasts area-of-interest world state at 10 Hz. Autosaves every minute.
+/// Authoritative server core: connections, login, character creation, movement validation, world state,
+/// heartbeats/timeouts, rate limiting, autosave. Feature areas live in partial files:
+/// Economy (inventory, vendors, loot), Progress (kills, missions, abilities, hardlines),
+/// Social (chat, parties, duels, PvP, leaderboard), Admin (commands, world events).
 /// </summary>
-public class GameServer
+public partial class GameServer
 {
     const int TickRate = 10;
-    const float AttackRange = 3f;
-    const float MaxAttackDamage = 60f;
     const int XpPerLevel = 500;
 
     readonly int _port;
     readonly CharacterStore _store;
-    readonly MissionCatalog _missions;
+    readonly Catalogs _cat;
     readonly ConcurrentDictionary<string, Session> _sessions = new();
     long _tick;
 
-    public GameServer(int port, CharacterStore store, MissionCatalog missions)
+    public GameServer(int port, CharacterStore store, Catalogs catalogs)
     {
-        _port = port; _store = store; _missions = missions;
+        _port = port; _store = store; _cat = catalogs;
     }
 
     public int OnlineCount => _sessions.Count;
+    IEnumerable<Session> InWorld => _sessions.Values.Where(s => s.InWorld);
 
     public async Task RunAsync(CancellationToken ct)
     {
         var listener = new TcpListener(IPAddress.Any, _port);
         listener.Start();
-        var tick = TickLoop(ct);
-        var save = SaveLoop(ct);
+        var loops = new[] { TickLoop(ct), SaveLoop(ct), HousekeepingLoop(ct) };
         try
         {
             while (!ct.IsCancellationRequested)
             {
                 var tcp = await listener.AcceptTcpClientAsync(ct);
+                if (_sessions.Count >= _cat.Config.maxPlayers) { tcp.Close(); continue; }
                 var s = new Session(tcp);
                 _sessions[s.Id] = s;
                 Log.Info($"Connect {s.Id} from {s.Remote} ({OnlineCount} online)");
@@ -51,7 +52,7 @@ public class GameServer
         {
             listener.Stop();
             foreach (var s in _sessions.Values) s.Kick();
-            try { await Task.WhenAll(tick, save); } catch (OperationCanceledException) { }
+            try { await Task.WhenAll(loops); } catch (OperationCanceledException) { }
         }
     }
 
@@ -64,6 +65,8 @@ public class GameServer
             _sessions.TryRemove(s.Id, out _);
             if (s.Account != null)
             {
+                LeaveParty(s, silent: true);
+                EndDuel(s, forfeit: true);
                 SavePosition(s);
                 _store.Save(s.Account);
                 Broadcast(new PlayerLeftMsg { id = s.Id });
@@ -74,6 +77,9 @@ public class GameServer
 
     Task OnLine(Session s, string line)
     {
+        s.LastSeen = DateTime.UtcNow;
+        if (!RateOk(s)) return Strike(s, "rate limit");
+
         Envelope env;
         try { env = Json.Read<Envelope>(line); }
         catch { return Strike(s, "bad json"); }
@@ -83,7 +89,7 @@ public class GameServer
         if (env.type == MsgType.Hello)
         {
             var h = Json.Read<HelloMsg>(line);
-            if (h.version != Protocol.Version) { s.Send(new ErrorMsg { code = "version", message = $"Server protocol {Protocol.Version}, client {h.version}" }); s.Kick(); }
+            if (h.version != Protocol.Version) { s.Send(new ErrorMsg { code = "version", message = $"Server protocol {Protocol.Version}, client {h.version}. Update the game." }); s.Kick(); }
             else s.HelloOk = true;
             return Task.CompletedTask;
         }
@@ -96,17 +102,52 @@ public class GameServer
             return Task.CompletedTask;
         }
 
-        switch (env.type)
+        try
         {
-            case MsgType.CreateCharacter: HandleCreate(s, Json.Read<CreateCharacterMsg>(line)); break;
-            case MsgType.Move: HandleMove(s, Json.Read<MoveMsg>(line)); break;
-            case MsgType.Chat: HandleChat(s, Json.Read<ChatMsg>(line)); break;
-            case MsgType.AcceptMission: HandleAcceptMission(s, Json.Read<AcceptMissionMsg>(line)); break;
-            case MsgType.MissionUpdate: HandleMissionReport(s, Json.Read<MissionUpdateMsg>(line)); break;
-            case MsgType.Attack: HandleAttack(s, Json.Read<AttackMsg>(line)); break;
-            default: return Strike(s, $"unknown type {env.type}");
+            switch (env.type)
+            {
+                case MsgType.CreateCharacter: HandleCreate(s, Json.Read<CreateCharacterMsg>(line)); break;
+                case MsgType.Move: HandleMove(s, Json.Read<MoveMsg>(line)); break;
+                case MsgType.Chat: HandleChat(s, Json.Read<ChatMsg>(line)); break;
+                case MsgType.Attack: HandleAttack(s, Json.Read<AttackMsg>(line)); break;
+                // Economy
+                case MsgType.BuyItem: HandleBuy(s, Json.Read<ItemRequestMsg>(line)); break;
+                case MsgType.SellItem: HandleSell(s, Json.Read<ItemRequestMsg>(line)); break;
+                case MsgType.EquipItem: HandleEquip(s, Json.Read<ItemRequestMsg>(line)); break;
+                case MsgType.UseItem: HandleUse(s, Json.Read<ItemRequestMsg>(line)); break;
+                case MsgType.VendorList: HandleVendorList(s, Json.Read<IdMsg>(line)); break;
+                case MsgType.Inventory: SendInventory(s); break;
+                // Progress
+                case MsgType.ReportKill: HandleKill(s, Json.Read<ReportKillMsg>(line)); break;
+                case MsgType.AcceptMission: HandleAcceptMission(s, Json.Read<AcceptMissionMsg>(line)); break;
+                case MsgType.MissionProgress: HandleMissionProgress(s, Json.Read<MissionProgressMsg>(line)); break;
+                case MsgType.LearnAbility: HandleLearnAbility(s, Json.Read<IdMsg>(line)); break;
+                case MsgType.DiscoverHardline: HandleDiscoverHardline(s, Json.Read<IdMsg>(line)); break;
+                case MsgType.FastTravel: HandleFastTravel(s, Json.Read<IdMsg>(line)); break;
+                case MsgType.Progress: SendProgress(s); break;
+                // Social
+                case MsgType.PartyInvite: HandlePartyInvite(s, Json.Read<TargetMsg>(line)); break;
+                case MsgType.PartyRespond: HandlePartyRespond(s, Json.Read<TargetMsg>(line)); break;
+                case MsgType.PartyLeave: LeaveParty(s, silent: false); break;
+                case MsgType.DuelChallenge: HandleDuelChallenge(s, Json.Read<TargetMsg>(line)); break;
+                case MsgType.DuelRespond: HandleDuelRespond(s, Json.Read<TargetMsg>(line)); break;
+                case MsgType.Leaderboard: HandleLeaderboard(s, Json.Read<LeaderboardMsg>(line)); break;
+                default: return Strike(s, $"unknown type {env.type}");
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"{s.Id} {env.type} failed: {e.Message}");
+            return Strike(s, "handler error");
         }
         return Task.CompletedTask;
+    }
+
+    static bool RateOk(Session s)
+    {
+        long sec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        if (sec != s.MsgSecond) { s.MsgSecond = sec; s.MsgThisSecond = 0; }
+        return ++s.MsgThisSecond <= Protocol.MaxMessagesPerSecond;
     }
 
     Task Strike(Session s, string why)
@@ -124,20 +165,25 @@ public class GameServer
             s.Send(new ErrorMsg { code = "handle", message = $"Handle must be {Protocol.HandleMinLength}-{Protocol.HandleMaxLength} letters, digits, _ or -" });
             return;
         }
-        if (_sessions.Values.Any(o => o != s && o.Account != null && string.Equals(o.Account.handle, m.handle, StringComparison.OrdinalIgnoreCase)))
+        if (FindOnline(m.handle) is { } other && other != s)
         {
             s.Send(new ErrorMsg { code = "online", message = "This handle is already jacked in." });
             return;
         }
         var (acc, token) = _store.Login(m.handle, m.token);
         if (acc == null) { s.Send(new ErrorMsg { code = "auth", message = "Handle taken or wrong token." }); return; }
+        if (acc.banned) { s.Send(new ErrorMsg { code = "banned", message = "Access denied." }); s.Kick(); return; }
 
         s.Account = acc;
+        s.IsAdmin = _cat.Config.admins.Any(a => string.Equals(a, acc.handle, StringComparison.OrdinalIgnoreCase));
         acc.character ??= new CharacterData { handle = acc.handle };
         var c = acc.character;
         s.X = c.x; s.Y = c.y; s.Z = c.z; s.Yaw = c.yaw;
         s.Send(new LoginOkMsg { playerId = s.Id, token = token, needsCharacter = c.faction == Faction.None, character = c });
-        Log.Info($"{s.Id} logged in as {acc.handle}");
+        s.Send(new NoticeMsg { text = _cat.Config.motd });
+        SendInventory(s);
+        SendProgress(s);
+        Log.Info($"{s.Id} logged in as {acc.handle}{(s.IsAdmin ? " (admin)" : "")}");
     }
 
     void HandleCreate(Session s, CreateCharacterMsg m)
@@ -148,93 +194,33 @@ public class GameServer
         c.faction = m.faction;
         c.bodyPreset = Math.Clamp(m.bodyPreset, 0, 15);
         c.coatColorHex = IsHexColor(m.coatColorHex) ? m.coatColorHex : "#101010";
+        c.money = Math.Max(c.money, 200);
+        if (_cat.Hardlines.ContainsKey("start") && !s.Account.hardlines.Contains("start")) s.Account.hardlines.Add("start");
+        GrantItem(s, "starter_pistol", 1, "starter kit");
+        GrantItem(s, "medkit", 2, "starter kit");
         _store.Save(s.Account);
         s.Send(new LoginOkMsg { playerId = s.Id, token = null, needsCharacter = false, character = c });
+        SendProgress(s);
     }
 
     void HandleMove(Session s, MoveMsg m)
     {
         if (!s.InWorld) return;
+        if (float.IsNaN(m.x) || float.IsNaN(m.y) || float.IsNaN(m.z) || float.IsInfinity(m.x) || float.IsInfinity(m.z)) return;
         var now = DateTime.UtcNow;
         float dt = (float)Math.Max(0.05, (now - s.LastMoveAt).TotalSeconds);
-        float dx = m.x - s.X, dy = m.y - s.Y, dz = m.z - s.Z;
+        float dx = m.x - s.X, dz = m.z - s.Z;
         float dist = MathF.Sqrt(dx * dx + dz * dz);
         bool firstMove = s.X == 0 && s.Z == 0;
         if (!firstMove && dist / dt > Protocol.MaxMoveSpeed * 1.5f && dist > 2f)
         {
-            // Too fast: snap the client back to the last known good position.
-            s.Send(new ErrorMsg { code = "move", message = $"{s.X:0.##},{s.Y:0.##},{s.Z:0.##}" });
+            s.Send(new TeleportMsg { x = s.X, y = s.Y, z = s.Z, yaw = s.Yaw, reason = "correction" });
             Strike(s, $"speed {dist / dt:0.0} m/s");
             return;
         }
-        if (float.IsNaN(m.x) || float.IsNaN(m.y) || float.IsNaN(m.z)) return;
         s.X = m.x; s.Y = m.y; s.Z = m.z; s.Yaw = m.yaw; s.Speed = m.speed;
         s.Anim = string.IsNullOrEmpty(m.anim) || m.anim.Length > 16 ? "idle" : m.anim;
         s.LastMoveAt = now;
-    }
-
-    void HandleChat(Session s, ChatMsg m)
-    {
-        if (!s.InWorld || string.IsNullOrWhiteSpace(m.text)) return;
-        var now = DateTime.UtcNow;
-        if ((now - s.LastChatAt).TotalSeconds < 1.0) return;
-        s.LastChatAt = now;
-        string text = m.text.Length > 200 ? m.text[..200] : m.text;
-        var outMsg = new ChatMsg { channel = m.channel == "faction" ? "faction" : "area", from = s.Account.handle, text = text };
-        foreach (var o in _sessions.Values)
-        {
-            if (!o.InWorld) continue;
-            if (outMsg.channel == "faction" && o.Account.character.faction != s.Account.character.faction) continue;
-            if (outMsg.channel == "area" && DistSq(s, o) > Protocol.AreaOfInterest * Protocol.AreaOfInterest) continue;
-            o.Send(outMsg);
-        }
-    }
-
-    void HandleAcceptMission(Session s, AcceptMissionMsg m)
-    {
-        var mission = _missions.Get(m.missionId);
-        var c = s.Account.character;
-        if (mission == null) { s.Send(new ErrorMsg { code = "mission", message = "Unknown mission." }); return; }
-        if (mission.faction != Faction.None && mission.faction != c.faction) { s.Send(new ErrorMsg { code = "mission", message = "Wrong faction." }); return; }
-        if (c.level < mission.levelRequired) { s.Send(new ErrorMsg { code = "mission", message = "Level too low." }); return; }
-        s.Account.activeMission = mission.missionId;
-        s.Send(new MissionUpdateMsg { missionId = mission.missionId, state = "active" });
-    }
-
-    /// <summary>Client reports completion; server grants rewards from its own catalog.</summary>
-    void HandleMissionReport(Session s, MissionUpdateMsg m)
-    {
-        if (m.state != "completed" || s.Account.activeMission != m.missionId) return;
-        var mission = _missions.Get(m.missionId);
-        if (mission == null) return;
-        var acc = s.Account; var c = acc.character;
-        bool repeat = acc.completedMissions.Contains(mission.missionId);
-        int xp = repeat ? mission.rewardXp / 4 : mission.rewardXp;
-        int money = repeat ? mission.rewardMoney / 4 : mission.rewardMoney;
-        c.xp += xp; c.money += money;
-        while (c.xp >= c.level * XpPerLevel) { c.xp -= c.level * XpPerLevel; c.level++; }
-        if (mission.faction != Faction.None)
-            acc.factionStanding[mission.faction] = acc.factionStanding.GetValueOrDefault(mission.faction) + mission.factionStanding;
-        if (!repeat) acc.completedMissions.Add(mission.missionId);
-        acc.activeMission = null;
-        _store.Save(acc);
-        s.Send(new MissionUpdateMsg { missionId = mission.missionId, state = "rewarded", rewardXp = xp, rewardMoney = money });
-    }
-
-    void HandleAttack(Session s, AttackMsg m)
-    {
-        if (!s.InWorld || m.targetId == null || !_sessions.TryGetValue(m.targetId, out var target) || !target.InWorld) return;
-        var now = DateTime.UtcNow;
-        if ((now - s.LastAttackAt).TotalSeconds < 0.15) return;
-        s.LastAttackAt = now;
-        if (DistSq(s, target) > AttackRange * AttackRange) return;
-        // PvP only between different factions.
-        if (target.Account.character.faction == s.Account.character.faction) return;
-        float dmg = Math.Clamp(m.damage, 0f, MaxAttackDamage);
-        target.Health = Math.Max(0f, target.Health - dmg);
-        var dm = new DamageMsg { targetId = target.Id, sourceId = s.Id, amount = dmg, healthLeft = target.Health };
-        target.Send(dm); s.Send(dm);
-        if (target.Health <= 0f) target.Health = 100f; // client respawns at its hardline
     }
 
     async Task TickLoop(CancellationToken ct)
@@ -243,7 +229,7 @@ public class GameServer
         while (await timer.WaitForNextTickAsync(ct))
         {
             _tick++;
-            var all = _sessions.Values.Where(x => x.InWorld).ToArray();
+            var all = InWorld.ToArray();
             float aoi = Protocol.AreaOfInterest * Protocol.AreaOfInterest;
             foreach (var viewer in all)
             {
@@ -267,6 +253,23 @@ public class GameServer
         }
     }
 
+    /// <summary>Drops dead connections and expires stale invites.</summary>
+    async Task HousekeepingLoop(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        while (await timer.WaitForNextTickAsync(ct))
+        {
+            var now = DateTime.UtcNow;
+            foreach (var s in _sessions.Values)
+                if ((now - s.LastSeen).TotalSeconds > Protocol.TimeoutSeconds) { Log.Info($"{s.Id} timed out"); s.Kick(); }
+        }
+    }
+
+    // ---------- helpers ----------
+
+    Session FindOnline(string handle) =>
+        _sessions.Values.FirstOrDefault(o => o.Account != null && string.Equals(o.Account.handle, handle, StringComparison.OrdinalIgnoreCase));
+
     static void SavePosition(Session s)
     {
         var c = s.Account?.character;
@@ -274,7 +277,7 @@ public class GameServer
         c.x = s.X; c.y = s.Y; c.z = s.Z; c.yaw = s.Yaw;
     }
 
-    void Broadcast<T>(T msg) { foreach (var s in _sessions.Values) s.Send(msg); }
+    void Broadcast<T>(T msg) { foreach (var s in _sessions.Values) if (s.Account != null) s.Send(msg); }
 
     static float DistSq(Session a, Session b)
     {
@@ -282,6 +285,14 @@ public class GameServer
         return dx * dx + dz * dz;
     }
 
-    static bool IsHexColor(string s) =>
-        s != null && s.Length == 7 && s[0] == '#' && s.Skip(1).All(Uri.IsHexDigit);
+    static bool IsHexColor(string s) => s != null && s.Length == 7 && s[0] == '#' && s.Skip(1).All(Uri.IsHexDigit);
+
+    void AddXp(Session s, int xp)
+    {
+        var c = s.Account.character;
+        c.xp += Math.Max(0, xp);
+        int before = c.level;
+        while (c.xp >= c.level * XpPerLevel) { c.xp -= c.level * XpPerLevel; c.level++; }
+        if (c.level > before) s.Send(new NoticeMsg { text = $"Level {c.level}.", level = "levelup" });
+    }
 }

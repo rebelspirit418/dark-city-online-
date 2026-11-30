@@ -9,9 +9,13 @@ public class ServerMission
     public string title;
     public string faction = Faction.None;
     public int levelRequired = 1;
+    public int objectives = 1;            // number of objectives the client must report in order
+    public float minSecondsPerObjective = 5f; // anti-cheat: objectives cannot be completed faster than this
     public int rewardXp = 100;
     public int rewardMoney = 250;
     public int factionStanding = 10;
+    public string rewardItem;
+    public string requiresMission;        // story chain
 }
 
 /// <summary>Server-side copy of mission rules so rewards cannot be faked by the client.</summary>
@@ -22,11 +26,13 @@ public class MissionCatalog
     MissionCatalog(IEnumerable<ServerMission> missions) =>
         _byId = missions.Where(m => !string.IsNullOrEmpty(m.missionId)).ToDictionary(m => m.missionId);
 
+    public IEnumerable<ServerMission> All => _byId.Values;
+
     public static MissionCatalog Load(string path)
     {
         if (!File.Exists(path))
         {
-            Log.Warn($"No missions file at {path}; mission rewards disabled.");
+            Log.Warn($"No missions file at {path}; missions disabled.");
             return new MissionCatalog(Array.Empty<ServerMission>());
         }
         var list = JsonSerializer.Deserialize<List<ServerMission>>(File.ReadAllText(path), Json.Options) ?? new();
