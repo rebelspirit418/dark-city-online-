@@ -80,6 +80,7 @@ namespace DarkCity.Combat
         {
             _dodge = (Random.value < 0.5f ? transform.right : -transform.right) * 10f;
             if (animator) animator.SetTrigger("Dodge");
+            Animation.AnimEvents.Fire(gameObject, "Dodge");
         }
 
         void Update()
@@ -120,6 +121,7 @@ namespace DarkCity.Combat
                     if (d < 1.8f && Time.time >= _next)
                     {
                         if (animator) animator.SetTrigger("Attack");
+                        Animation.AnimEvents.Fire(gameObject, "Attack");
                         _hitAt = Time.time + telegraph;
                         _next = Time.time + attackCooldown * Random.Range(0.8f, 1.2f);
                     }

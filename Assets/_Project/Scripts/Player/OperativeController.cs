@@ -95,6 +95,7 @@ namespace DarkCity.Player
             {
                 _dodgeDir = wish.sqrMagnitude > 0.01f ? wish.normalized : -transform.forward;
                 _dodgeTimer = dodgeDuration;
+                Animation.AnimEvents.Fire(gameObject, "Dodge");
             }
 
             _vel.y += (IsWallRunning ? wallRunGravity : gravity) * Time.deltaTime;

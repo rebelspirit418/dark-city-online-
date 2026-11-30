@@ -126,6 +126,8 @@ namespace DarkCity.EditorTools
             player.AddComponent<FocusMeter>();
             player.AddComponent<MartialCombat>();
             player.AddComponent<Gunplay>();
+            player.AddComponent<DarkCity.Animation.ProceduralHumanoid>();
+            player.AddComponent<DarkCity.Animation.ProceduralAnimator>();
 
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
@@ -184,9 +186,11 @@ namespace DarkCity.EditorTools
                 UnityEngine.Object.DestroyImmediate(eyes.GetComponent<BoxCollider>());
                 eyes.name = "Eyes";
                 eyes.transform.SetParent(ped.transform, false);
-                eyes.transform.localPosition = new Vector3(0f, 0.65f, 0.48f);
-                eyes.transform.localScale = new Vector3(0.45f, 0.06f, 0.05f);
+                eyes.transform.localPosition = new Vector3(0f, 0.78f, 0.12f);
+                eyes.transform.localScale = new Vector3(0.14f, 0.03f, 0.02f);
                 eyes.GetComponent<Renderer>().sharedMaterial = eyeMat;
+                ped.AddComponent<DarkCity.Animation.ProceduralHumanoid>().skinColor = new Color((float)(0.4 + rngPed.NextDouble() * 0.4), (float)(0.3 + rngPed.NextDouble() * 0.3), (float)(0.25 + rngPed.NextDouble() * 0.25));
+                ped.AddComponent<DarkCity.Animation.ProceduralAnimator>();
                 var npc = ped.AddComponent<PossessedNpc>();
                 npc.eyeRenderers = new[] { eyes.GetComponent<Renderer>() };
             }
@@ -328,6 +332,8 @@ namespace DarkCity.EditorTools
             go.GetComponent<Renderer>().sharedMaterial = mat;
             var zone = go.AddComponent<SphereCollider>();
             zone.isTrigger = true; zone.radius = 1.8f;
+            go.AddComponent<DarkCity.Animation.ProceduralHumanoid>();
+            go.AddComponent<DarkCity.Animation.ProceduralAnimator>();
             var c = go.AddComponent<T>();
             if (c is ProximityMenu pm) pm.displayName = name;
             return c;

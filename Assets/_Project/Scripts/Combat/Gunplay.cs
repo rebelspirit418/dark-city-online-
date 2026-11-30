@@ -96,6 +96,7 @@ namespace DarkCity.Combat
                 if (hp) hp.TakeDamage(g.damage / g.pellets * (focus ? focus.DamageMultiplier : 1f), gameObject);
             }
             if (animator) animator.SetTrigger("Fire");
+            Animation.AnimEvents.Fire(gameObject, "Fire");
             var life = GetComponent<Progression.OperativeLife>();
             if (life) life.OnShotFired();
         }
@@ -120,6 +121,7 @@ namespace DarkCity.Combat
             Time.timeScale = WorldRules.DiveTimeScale;
             Vector3 dir = InputReader.Move.x >= 0 ? transform.right : -transform.right;
             if (animator) animator.SetTrigger("Dive");
+            Animation.AnimEvents.Fire(gameObject, "Dodge");
             var cc = GetComponent<CharacterController>();
             for (float t = 0; t < diveDuration; t += Time.unscaledDeltaTime)
             {

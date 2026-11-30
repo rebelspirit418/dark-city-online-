@@ -111,6 +111,7 @@ namespace DarkCity.Combat
                 if (dir.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(dir);
             }
             if (animator) animator.SetTrigger(m.animatorTrigger);
+            Animation.AnimEvents.Fire(gameObject, m.animatorTrigger);
             yield return new WaitForSeconds(m.windup);
 
             Vector3 c = transform.position + Vector3.up + transform.forward * m.range * 0.6f;
