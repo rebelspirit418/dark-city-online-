@@ -204,12 +204,20 @@ namespace DarkCity.EditorTools
             var pedMat = MakeMat("Pedestrian", new Color(0.35f, 0.35f, 0.33f), 0f, 0.4f);
             var eyeMat = MakeMat("Eyes", Color.black, 0f, 0.8f, Color.black);
             var rngPed = new System.Random(99);
-            for (int i = 0; i < 14; i++)
+            // Lantern District (East-Asian quarter) and enterable interiors.
+            LanternDistrict.Build(scannedFacades);
+            LanternDistrict.Interior("noodle_bar", "Noodle Bar", new Vector3(-7.9f, 0f, 182f), 90f, new Vector3(1000f, -200f, 0f), "noodle");
+            LanternDistrict.Interior("tea_house", "Tea House", new Vector3(7.9f, 0f, 238f), -90f, new Vector3(1040f, -200f, 0f), "tea");
+            LanternDistrict.Interior("lobby_28", "Apartment Lobby", new Vector3(-27.9f, 0f, 0f), 90f, new Vector3(1080f, -200f, 0f), "lobby");
+
+            for (int i = 0; i < 24; i++)
             {
                 var ped = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 ped.name = "Pedestrian";
                 UnityEngine.Object.DestroyImmediate(ped.GetComponent<CapsuleCollider>());
-                ped.transform.position = new Vector3((float)(rngPed.NextDouble() * 120 - 60), 1.1f, (float)(rngPed.NextDouble() * 120 - 60));
+                ped.transform.position = i < 14
+                    ? new Vector3((float)(rngPed.NextDouble() * 120 - 60), 1.1f, (float)(rngPed.NextDouble() * 120 - 60))
+                    : LanternDistrict.RandomStreetPoint(rngPed);
                 ped.GetComponent<Renderer>().sharedMaterial = pedMat;
                 var pcc = ped.AddComponent<CharacterController>();
                 pcc.height = 1.85f; pcc.radius = 0.33f;

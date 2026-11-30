@@ -16,6 +16,7 @@ namespace DarkCity.World
         public string doorId;                    // must match an InteriorSpawn.doorId inside the interior scene
         public string interiorScene;             // empty = this door is the exit inside an interior
         public Transform outsideSpawn;           // where the player appears when leaving
+        public Transform target;                 // same-scene door: teleport straight here (in-scene interiors)
         public string playerTag = "Player";
         public string prompt = "Enter";
 
@@ -37,7 +38,13 @@ namespace DarkCity.World
         {
             _busy = true;
             var op = _player.GetComponent<OperativeController>();
-            if (!string.IsNullOrEmpty(interiorScene))
+            if (target)
+            {
+                if (op) op.Teleport(target.position, target.eulerAngles.y);
+                yield return new WaitForSeconds(0.3f);
+                _playerNear = false;
+            }
+            else if (!string.IsNullOrEmpty(interiorScene))
             {
                 if (!SceneManager.GetSceneByName(interiorScene).isLoaded)
                     yield return SceneManager.LoadSceneAsync(interiorScene, LoadSceneMode.Additive);
