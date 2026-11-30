@@ -312,21 +312,30 @@ namespace DarkCity.EditorTools
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(profile, path);
             var bloom = profile.Add<Bloom>(true);
-            bloom.intensity.Override(1.4f); bloom.threshold.Override(0.8f); bloom.scatter.Override(0.75f);
+            bloom.intensity.Override(1.6f); bloom.threshold.Override(0.85f); bloom.scatter.Override(0.78f);
+            bloom.tint.Override(new Color(0.8f, 1f, 0.85f));
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
             var ca = profile.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(0.4f); ca.contrast.Override(20f); ca.saturation.Override(-25f);
-            ca.colorFilter.Override(new Color(0.82f, 1f, 0.86f));
+            ca.postExposure.Override(0.35f); ca.contrast.Override(30f); ca.saturation.Override(-35f);
+            ca.colorFilter.Override(new Color(0.8f, 1f, 0.84f));
+            // The simulated city's grade: green shadows, pale green-gold highlights.
+            var split = profile.Add<SplitToning>(true);
+            split.shadows.Override(new Color(0.2f, 0.58f, 0.32f)); split.highlights.Override(new Color(0.82f, 1f, 0.7f)); split.balance.Override(-25f);
+            var lgg = profile.Add<LiftGammaGain>(true);
+            lgg.lift.Override(new Vector4(0.95f, 1.05f, 0.95f, -0.03f)); lgg.gain.Override(new Vector4(0.97f, 1.04f, 0.97f, 0.03f));
             var vig = profile.Add<Vignette>(true);
-            vig.intensity.Override(0.33f);
+            vig.intensity.Override(0.4f); vig.smoothness.Override(0.5f);
             var chroma = profile.Add<ChromaticAberration>(true);
-            chroma.intensity.Override(0.12f);
+            chroma.intensity.Override(0.16f);
+            var grain = profile.Add<FilmGrain>(true);
+            grain.type.Override(FilmGrainLookup.Medium3); grain.intensity.Override(0.3f); grain.response.Override(0.8f);
             foreach (var comp in profile.components) AssetDatabase.AddObjectToAsset(comp, profile);
             AssetDatabase.SaveAssets();
             var vol = new GameObject("Post FX").AddComponent<Volume>();
             vol.isGlobal = true;
             vol.sharedProfile = profile;
+            new GameObject("Wet Reflections").AddComponent<DarkCity.World.WetReflections>();
         }
 
         /// <summary>Procedural skyscraper facade: dark wall, glass windows, about a third lit warm or cool.</summary>
