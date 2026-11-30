@@ -292,6 +292,8 @@ namespace DarkCity.EditorTools
             Marker("overpass", new Vector3(40f, 1f, 40f));
             Marker("plaza", new Vector3(3f, 1f, -3f));
 
+            BuildStoryMissions(vendorMat);
+
             var hud = systems.AddComponent<OperativeHud>();
             hud.health = player.GetComponent<Health>();
             hud.focus = player.GetComponent<FocusMeter>();
@@ -385,6 +387,94 @@ namespace DarkCity.EditorTools
             var c = go.AddComponent<T>();
             if (c is ProximityMenu pm) pm.displayName = name;
             return c;
+        }
+
+
+        // ---------- Story missions (ids, factions and objective counts match Server/missions.json) ----------
+
+        static void BuildStoryMissions(Material contactMat)
+        {
+            MissionDefinition Def(string id, string title, string faction, int level, int xp, int money, string briefing, params Objective[] objectives)
+            {
+                string path = $"Assets/_Project/Data/Missions/{id}.asset";
+                AssetDatabase.DeleteAsset(path);
+                var m = ScriptableObject.CreateInstance<MissionDefinition>();
+                m.missionId = id; m.title = title; m.faction = faction; m.levelRequired = level;
+                m.rewardXp = xp; m.rewardMoney = money; m.briefing = briefing; m.objectives = objectives;
+                AssetDatabase.CreateAsset(m, path);
+                return m;
+            }
+            Objective Go(string marker, string text) => new Objective { type = ObjectiveType.GoTo, targetId = marker, description = text };
+            Objective Fight(int n, string text) => new Objective { type = ObjectiveType.Defeat, count = n, description = text };
+            Objective Hold(float sec, string text) => new Objective { type = ObjectiveType.Survive, seconds = sec, description = text };
+            void Give(string who, Vector3 at, MissionDefinition m, params string[] lines)
+            {
+                var c = Contact<MissionContact>(who, at, contactMat);
+                c.mission = m; c.dialogue = lines;
+            }
+
+            Marker("lantern_gate", new Vector3(0f, 1f, 156f));
+            Marker("lantern_market", new Vector3(4f, 1f, 222f));
+            Marker("pagoda", new Vector3(0f, 1f, 296f));
+            Marker("noodle_door", new Vector3(-4.5f, 1f, 182f));
+            Marker("tea_door", new Vector3(4.5f, 1f, 238f));
+            Marker("subway_stair", new Vector3(-60f, 1f, -20f));
+            Marker("dojo", new Vector3(10f, 1f, -11f));
+
+            // Wardens: keep the streets quiet, whatever is behind the hum.
+            Give("Warden Sergeant Adair", new Vector3(14f, 1f, -14f),
+                Def("ward_patrol_01", "Quiet Streets", "wardens", 2, 220, 300,
+                    "Possessed citizens are gathering at the Lantern Gate. Disperse them before the alert climbs.",
+                    Go("lantern_gate", "Reach the Lantern Gate"), Fight(3, "Put down three hostiles")),
+                "The city is a machine. Machines need maintenance.",
+                "Go to the Lantern Gate. Bring them down, quietly.");
+            Give("Warden Lieutenant Brask", new Vector3(18f, 1f, -14f),
+                Def("ward_patrol_02", "Sweep The Subway", "wardens", 4, 420, 600,
+                    "Something is nesting under the west stairs. Sweep it, then report back at the plaza.",
+                    Go("subway_stair", "Go down to the west subway stair"), Fight(4, "Clear four hostiles"), Go("plaza", "Report at the plaza")),
+                "The tunnels hum louder every night.",
+                "Sweep the west stair. Don't let anything follow you up.");
+
+            // Free Signal: wake the sleepers, whatever it costs.
+            Give("Free Signal runner Echo", new Vector3(-4f, 1f, 162f),
+                Def("signal_tag_01", "Paint The Wall", "free_signal", 2, 220, 250,
+                    "Climb the run wall by the plaza and leave our mark. Then show the Lantern District you were there.",
+                    Go("dojo", "Tag the wall by the dojo"), Go("lantern_market", "Be seen at the night market")),
+                "You felt it too. The rain falls a frame too late.",
+                "Leave a mark where they can see it. Then disappear into the market.");
+            Give("Free Signal elder Mother Rook", new Vector3(-4f, 1f, 170f),
+                Def("signal_tag_02", "Wake A Sleeper", "free_signal", 4, 450, 500,
+                    "A sleeper eats at the noodle bar every night. Wake them, hold off whatever comes, then walk them to the tea house.",
+                    Go("noodle_door", "Find the sleeper at the noodle bar"), Hold(30f, "Hold them off for 30 seconds"), Go("tea_door", "Walk them to the tea house")),
+                "Every one we wake makes the hum weaker.",
+                "Every one we wake makes the agents angrier. Be quick.");
+
+            // Brokers: information has a price.
+            Give("Broker Lin Sato", new Vector3(5f, 1f, 214f),
+                Def("broker_drop_01", "Dead Drop", "brokers", 2, 200, 450,
+                    "A package waits under the pagoda. Bring it back to the plaza without opening it.",
+                    Go("pagoda", "Collect the drop at the pagoda"), Go("plaza", "Deliver it to the plaza")),
+                "Everything in this city is for sale. Even silence.",
+                "Pagoda. Package. Plaza. Don't open it.");
+            Give("Broker Vex", new Vector3(5f, 1f, 228f),
+                Def("broker_drop_02", "Double Ledger", "brokers", 4, 400, 900,
+                    "Someone is selling our ledger twice. Meet the buyer at the market, deal with the sellers, then lie low.",
+                    Go("lantern_market", "Meet the buyer at the night market"), Fight(2, "Deal with the two sellers"), Hold(20f, "Lie low for 20 seconds")),
+                "Two ledgers. One of them is a lie. Both of them are worth killing for.");
+
+            // Everyone: the dojo and the first real chase.
+            Give("Dojo Sensei", new Vector3(14f, 1f, -4f),
+                Def("dojo_trial", "The Dojo Trial", "none", 3, 300, 150,
+                    "Five opponents. No weapons. Show what your body remembers.",
+                    Fight(5, "Defeat five opponents with your hands")),
+                "Your body knows more than your mind allows.",
+                "Five opponents. Hands only.");
+            Give("Voice on the payphone", new Vector3(16f, 1f, 4f),
+                Def("agent_escape_01", "Run", "none", 5, 600, 400,
+                    "They found you. Survive the first wave, then keep moving until the line goes quiet.",
+                    Hold(25f, "Survive the first wave"), Hold(30f, "Keep moving until the line goes quiet")),
+                "Don't talk. Listen. They know your face now.",
+                "When the phone goes dead, run.");
         }
 
         static void Marker(string id, Vector3 pos)
