@@ -38,6 +38,9 @@ namespace DarkCity.EditorTools
 
             var asphalt = MakeMat("Asphalt", new Color(0.04f, 0.05f, 0.05f), 0.1f, 0.85f);
             var concrete = MakeMat("Concrete", new Color(0.1f, 0.12f, 0.11f), 0f, 0.35f);
+            var facade = MakeWindowMaterial();
+            var lampPole = MakeMat("LampPole", new Color(0.04f, 0.05f, 0.05f), 0.8f, 0.5f);
+            var lampHead = MakeMat("LampHead", new Color(1f, 0.8f, 0.5f), 0f, 0.5f, new Color(1f, 0.7f, 0.4f) * 6f);
             var glow = MakeMat("CodeGreen", new Color(0.1f, 1f, 0.35f), 0f, 0.5f, new Color(0.1f, 1f, 0.35f) * 3f);
 
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -57,8 +60,9 @@ namespace DarkCity.EditorTools
                     b.transform.SetParent(blocks);
                     b.transform.position = new Vector3(x * 40f, h / 2f, z * 40f);
                     b.transform.localScale = new Vector3(24f, h, 24f);
-                    b.GetComponent<Renderer>().sharedMaterial = concrete;
+                    b.GetComponent<Renderer>().sharedMaterial = facade;
                     b.isStatic = true;
+                    b.AddComponent<FacadeTiling>();
 
                     // Green window strips for the city glow.
                     var strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -73,6 +77,17 @@ namespace DarkCity.EditorTools
                     lamp.color = new Color(1f, 0.75f, 0.45f);
                     lamp.range = 20f; lamp.intensity = 3f;
                     lamp.transform.position = new Vector3(x * 40f + 16f, 6f, z * 40f + 16f);
+                    var pole = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    pole.name = "Lamp Pole";
+                    pole.transform.position = new Vector3(x * 40f + 16f, 3f, z * 40f + 16f);
+                    pole.transform.localScale = new Vector3(0.2f, 6f, 0.2f);
+                    pole.GetComponent<Renderer>().sharedMaterial = lampPole;
+                    var bulb = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    UnityEngine.Object.DestroyImmediate(bulb.GetComponent<Collider>());
+                    bulb.name = "Lamp Head";
+                    bulb.transform.position = new Vector3(x * 40f + 16f, 6.1f, z * 40f + 16f);
+                    bulb.transform.localScale = new Vector3(0.6f, 0.15f, 0.6f);
+                    bulb.GetComponent<Renderer>().sharedMaterial = lampHead;
                 }
 
             // Long wall for practising wall runs.
@@ -112,6 +127,8 @@ namespace DarkCity.EditorTools
             var cam = camGo.AddComponent<Camera>();
             cam.farClipPlane = 1200f;
             camGo.AddComponent<AudioListener>();
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            BuildPostFx();
             var orbit = camGo.AddComponent<OrbitCamera>();
             orbit.target = player.transform;
             op.cameraTransform = camGo.transform;
@@ -119,6 +136,77 @@ namespace DarkCity.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Simulated-city grading: green tint, desaturated, high contrast, bloom on lights, vignette.</summary>
+        static void BuildPostFx()
+        {
+            const string path = "Assets/_Project/Settings/PostFx.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            var bloom = profile.Add<Bloom>(true);
+            bloom.intensity.Override(1.4f); bloom.threshold.Override(0.8f); bloom.scatter.Override(0.75f);
+            var tone = profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
+            var ca = profile.Add<ColorAdjustments>(true);
+            ca.postExposure.Override(0.4f); ca.contrast.Override(20f); ca.saturation.Override(-25f);
+            ca.colorFilter.Override(new Color(0.82f, 1f, 0.86f));
+            var vig = profile.Add<Vignette>(true);
+            vig.intensity.Override(0.33f);
+            var chroma = profile.Add<ChromaticAberration>(true);
+            chroma.intensity.Override(0.12f);
+            foreach (var comp in profile.components) AssetDatabase.AddObjectToAsset(comp, profile);
+            AssetDatabase.SaveAssets();
+            var vol = new GameObject("Post FX").AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.sharedProfile = profile;
+        }
+
+        /// <summary>Procedural skyscraper facade: dark wall, glass windows, about a third lit warm or cool.</summary>
+        static Material MakeWindowMaterial()
+        {
+            const int cells = 8, cellPx = 32, size = cells * cellPx;
+            var baseTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var emiTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var rng = new System.Random(1234);
+            Color wall = new Color(0.07f, 0.075f, 0.09f), glass = new Color(0.03f, 0.04f, 0.06f);
+            Color[] litColors = { new Color(0.55f, 1f, 0.6f), new Color(0.75f, 0.95f, 0.7f), new Color(1f, 0.85f, 0.6f), new Color(0.4f, 0.9f, 0.5f) };
+            for (int cy = 0; cy < cells; cy++)
+                for (int cx = 0; cx < cells; cx++)
+                {
+                    bool lit = rng.NextDouble() < 0.28;
+                    Color lc = litColors[rng.Next(litColors.Length)] * (float)(0.5 + rng.NextDouble() * 0.5);
+                    for (int y = 0; y < cellPx; y++)
+                        for (int x = 0; x < cellPx; x++)
+                        {
+                            bool isWindow = x >= 5 && x < cellPx - 5 && y >= 7 && y < cellPx - 4;
+                            int px = cx * cellPx + x, py = cy * cellPx + y;
+                            baseTex.SetPixel(px, py, isWindow ? (lit ? lc : glass) : wall);
+                            emiTex.SetPixel(px, py, isWindow && lit ? lc : Color.black);
+                        }
+                }
+            var baseT = SaveTexture(baseTex, "FacadeBase");
+            var emiT = SaveTexture(emiTex, "FacadeEmission");
+            var m = MakeMat("Building", Color.white, 0.4f, 0.75f, Color.white * 1.8f);
+            m.SetTexture("_BaseMap", baseT);
+            m.SetTexture("_EmissionMap", emiT);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Texture2D SaveTexture(Texture2D tex, string name)
+        {
+            Directory.CreateDirectory("Assets/_Project/Art/Textures");
+            string path = $"Assets/_Project/Art/Textures/{name}.png";
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.mipmapEnabled = true;
+            imp.anisoLevel = 8;
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         static Material MakeMat(string name, Color color, float metallic, float smoothness, Color? emission = null)
