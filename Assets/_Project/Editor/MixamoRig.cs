@@ -23,12 +23,18 @@ namespace DarkCity.EditorTools
             ("Idle",  new[] { "Breathing_Idle", "Idle" }, true),
             ("Walk",  new[] { "Walking", "Walk" }, true),
             ("Run",   new[] { "Running", "Run" }, true),
-            ("Punch", new[] { "Hook_Punch", "Punching", "Punching_Bag" }, false),
+            ("Punch", new[] { "Hook_Punch", "Punching" }, false),
+            ("Punch2", new[] { "Punching_Bag", "Cross_Punch" }, false),
+            ("Shoot", new[] { "Shooting_Pistol", "Shooting" }, false),
+            ("FightIdle", new[] { "Fighting_Idle" }, true),
             ("Kick",  new[] { "Roll_Kicking", "Kick", "Mma_Kick" }, false),
             ("Dodge", new[] { "Dodging", "Dodge", "Standing_Dodge" }, false),
             ("Hit",   new[] { "Hit_Reaction", "Head_Hit" }, false),
             ("Die",   new[] { "Dying", "Death" }, false),
         };
+
+        /// <summary>Same graph with the guard-up fighting idle, for enemies and police on foot.</summary>
+        public static RuntimeAnimatorController FighterController { get; private set; }
 
         public static GameObject Setup()
         {
@@ -59,6 +65,16 @@ namespace DarkCity.EditorTools
             if (!clips.ContainsKey("Idle")) return null;
 
             var controller = BuildController(clips);
+            FighterController = controller;
+            if (clips.TryGetValue("FightIdle", out var fight))
+            {
+                var ov = new AnimatorOverrideController(controller) { name = "HumanFighter" };
+                ov[clips["Idle"]] = fight;
+                string ovPath = OutDir + "HumanFighter.overrideController";
+                AssetDatabase.DeleteAsset(ovPath);
+                AssetDatabase.CreateAsset(ov, ovPath);
+                FighterController = ov;
+            }
             var materials = BuildMaterials();
             return BuildPrefab(model, avatar, controller, materials);
         }
@@ -95,7 +111,7 @@ namespace DarkCity.EditorTools
             var ac = AnimatorController.CreateAnimatorControllerAtPath(path);
             ac.AddParameter("Speed", AnimatorControllerParameterType.Float);
             ac.AddParameter("Dead", AnimatorControllerParameterType.Bool);
-            foreach (var t in new[] { "Punch", "Kick", "Dodge", "Hit" }) ac.AddParameter(t, AnimatorControllerParameterType.Trigger);
+            foreach (var t in new[] { "Punch", "Punch2", "Kick", "Dodge", "Shoot", "Hit" }) ac.AddParameter(t, AnimatorControllerParameterType.Trigger);
             var sm = ac.layers[0].stateMachine;
 
             AnimatorState loco;
@@ -115,7 +131,7 @@ namespace DarkCity.EditorTools
             }
             sm.defaultState = loco;
 
-            foreach (var role in new[] { "Punch", "Kick", "Dodge", "Hit" })
+            foreach (var role in new[] { "Punch", "Punch2", "Kick", "Dodge", "Shoot", "Hit" })
             {
                 if (!clips.TryGetValue(role, out var clip)) continue;
                 var st = sm.AddState(role);

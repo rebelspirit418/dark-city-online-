@@ -38,5 +38,10 @@ else:
     for o in list(bpy.data.objects):
         if o.type == 'MESH': bpy.data.objects.remove(o)
     arm.select_set(True)
+    act = arm.animation_data.action if arm.animation_data else None
+    if act:
+        sc = bpy.context.scene
+        sc.frame_start, sc.frame_end = int(act.frame_range[0]), int(act.frame_range[1])
+        print('RANGE', act.frame_range[:])
     bpy.ops.export_scene.fbx(filepath=os.path.join(out, mode + '.fbx'), bake_anim=True, bake_anim_use_all_actions=False,
                              bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.5, **common)

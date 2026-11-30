@@ -39,6 +39,7 @@ namespace DarkCity.EditorTools
             HumanPrefab = MixamoRig.Setup();
             var library = new GameObject("Humanoid Library").AddComponent<DarkCity.Animation.HumanoidLibrary>();
             library.humanPrefab = HumanPrefab;
+            library.fighterController = MixamoRig.FighterController;
 
             var moonGo = new GameObject("Moon");
             var moon = moonGo.AddComponent<Light>();

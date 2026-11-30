@@ -17,6 +17,7 @@ namespace DarkCity.Animation
         Combat.Health _health;
         Vector3 _lastPos;
         float _speed;
+        int _punch;
 
         void Start()
         {
@@ -45,7 +46,8 @@ namespace DarkCity.Animation
             if (who != gameObject || !_anim) return;
             if (System.Array.IndexOf(KickActions, action) >= 0) _anim.SetTrigger("Kick");
             else if (action == "Dodge") _anim.SetTrigger("Dodge");
-            else if (action != "Fire") _anim.SetTrigger("Punch");   // shooting pose comes with the gun clip set
+            else if (action == "Fire") _anim.SetTrigger("Shoot");
+            else _anim.SetTrigger((_punch++ & 1) == 0 ? "Punch" : "Punch2");   // alternate hands for combos
         }
 
         void Update()

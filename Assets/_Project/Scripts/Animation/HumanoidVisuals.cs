@@ -11,7 +11,7 @@ namespace DarkCity.Animation
     {
         public const float TargetHeight = 1.8f;
 
-        public static void Attach(GameObject go, GameObject prefab = null, Action<ProceduralHumanoid> configureFallback = null, float heightScale = 1f)
+        public static void Attach(GameObject go, GameObject prefab = null, Action<ProceduralHumanoid> configureFallback = null, float heightScale = 1f, bool fighter = false, RuntimeAnimatorController controllerOverride = null)
         {
             if (!prefab && HumanoidLibrary.Instance) prefab = HumanoidLibrary.Instance.humanPrefab;
             if (!prefab)
@@ -24,6 +24,12 @@ namespace DarkCity.Animation
 
             var body = UnityEngine.Object.Instantiate(prefab, go.transform);
             body.name = "Body";
+            if (fighter && !controllerOverride && HumanoidLibrary.Instance) controllerOverride = HumanoidLibrary.Instance.fighterController;
+            if (controllerOverride)
+            {
+                var a = body.GetComponent<Animator>();
+                if (a) a.runtimeAnimatorController = controllerOverride;
+            }
             body.transform.localPosition = Vector3.zero;
             body.transform.localRotation = Quaternion.identity;
             body.transform.localScale = Vector3.one;
