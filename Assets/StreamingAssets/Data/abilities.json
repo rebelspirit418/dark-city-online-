@@ -1,0 +1,63 @@
+{
+ "abilities": [
+  {
+   "abilityId": "martial_dash",
+   "tree": "Martial",
+   "levelRequired": 1,
+   "cost": 100
+  },
+  {
+   "abilityId": "martial_shockwave",
+   "tree": "Martial",
+   "levelRequired": 4,
+   "cost": 800,
+   "requires": "martial_dash"
+  },
+  {
+   "abilityId": "martial_overclock",
+   "tree": "Martial",
+   "levelRequired": 8,
+   "cost": 2500,
+   "requires": "martial_shockwave"
+  },
+  {
+   "abilityId": "hacker_disrupt",
+   "tree": "Hacker",
+   "levelRequired": 2,
+   "cost": 300
+  },
+  {
+   "abilityId": "hacker_cloak",
+   "tree": "Hacker",
+   "levelRequired": 6,
+   "cost": 1500,
+   "requires": "hacker_disrupt"
+  },
+  {
+   "abilityId": "infiltrator_superjump",
+   "tree": "Infiltrator",
+   "levelRequired": 2,
+   "cost": 300
+  },
+  {
+   "abilityId": "infiltrator_cloak",
+   "tree": "Infiltrator",
+   "levelRequired": 5,
+   "cost": 1200,
+   "requires": "infiltrator_superjump"
+  },
+  {
+   "abilityId": "support_heal",
+   "tree": "Support",
+   "levelRequired": 1,
+   "cost": 150
+  },
+  {
+   "abilityId": "support_overclock_team",
+   "tree": "Support",
+   "levelRequired": 7,
+   "cost": 2200,
+   "requires": "support_heal"
+  }
+ ]
+}

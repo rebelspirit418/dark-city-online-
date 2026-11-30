@@ -17,6 +17,7 @@ namespace DarkCity.Progression
         public List<string> equipped = new List<string>();
         public List<string> unlockedAbilities = new List<string>();
         public List<string> completedMissions = new List<string>();
+        public List<string> discoveredHardlines = new List<string>();
     }
 
     /// <summary>
@@ -75,6 +76,30 @@ namespace DarkCity.Progression
             AddMoney(-amount);
             return true;
         }
+
+        /// <summary>Apply authoritative progress received from the server.</summary>
+        public static void ApplyProgress(Shared.ProgressMsg p)
+        {
+            if (p == null) return;
+            var d = Data;
+            d.level = p.level; d.xp = p.xp; d.money = p.money;
+            d.unlockedAbilities = new List<string>(p.abilities ?? new string[0]);
+            d.discoveredHardlines = new List<string>(p.hardlines ?? new string[0]);
+            Changed?.Invoke();
+        }
+
+        public static void ApplyInventory(Shared.InventoryMsg inv)
+        {
+            if (inv == null) return;
+            var d = Data;
+            d.money = inv.money;
+            d.inventory.Clear();
+            foreach (var st in inv.items) for (int i = 0; i < st.count; i++) d.inventory.Add(st.itemId);
+            d.equipped = new List<string>(inv.equipped ?? new string[0]);
+            Changed?.Invoke();
+        }
+
+        public static int Count(string itemId) => Data.inventory.FindAll(i => i == itemId).Count;
 
         /// <summary>Apply authoritative values received from the server.</summary>
         public static void ApplyServer(Shared.CharacterData c)

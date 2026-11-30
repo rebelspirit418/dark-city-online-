@@ -7,6 +7,8 @@ using DarkCity.World;
 using DarkCity.Npc;
 using DarkCity.Progression;
 using DarkCity.UI;
+using DarkCity.Net;
+using DarkCity.Missions;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -189,6 +191,54 @@ namespace DarkCity.EditorTools
                 npc.eyeRenderers = new[] { eyes.GetComponent<Renderer>() };
             }
 
+            hardlineGo.AddComponent<HardlineTravelMenu>().displayName = "Travel  (hardline)";
+
+            // Network + mission framework + menus.
+            var netGo = new GameObject("Network");
+            netGo.AddComponent<NetClient>().localPlayer = player.transform;
+            systems.AddComponent<MissionSystem>();
+            var bridge = systems.AddComponent<NetGameBridge>();
+            bridge.player = op;
+            bridge.playerHealth = player.GetComponent<Health>();
+            systems.AddComponent<ChatUi>();
+            systems.AddComponent<InventoryMenu>().playerHealth = player.GetComponent<Health>();
+            systems.AddComponent<SocialPrompts>();
+            var creator = systems.AddComponent<CharacterCreator>();
+            creator.enabled = false;
+            var connect = systems.AddComponent<ConnectScreen>();
+            connect.creator = creator;
+
+            var vendorMat = MakeMat("Vendor", new Color(0.2f, 0.25f, 0.2f), 0.2f, 0.6f, new Color(0.1f, 0.5f, 0.2f));
+            Contact<VendorMenu>("Arms Dealer", new Vector3(-6f, 1f, 10f), vendorMat).vendorId = "arms_dealer";
+            Contact<VendorMenu>("Tailor", new Vector3(-6f, 1f, 14f), vendorMat).vendorId = "tailor";
+            Contact<VendorMenu>("Code Broker", new Vector3(-6f, 1f, 18f), vendorMat).vendorId = "code_broker";
+            Contact<AbilityTrainer>("Dojo Master", new Vector3(10f, 1f, -8f), vendorMat);
+
+            // First mission: walk to the marker, defeat two hostiles, return to the plaza.
+            Directory.CreateDirectory("Assets/_Project/Data/Missions");
+            const string mPath = "Assets/_Project/Data/Missions/TutorialWake.asset";
+            AssetDatabase.DeleteAsset(mPath);
+            var wake = ScriptableObject.CreateInstance<MissionDefinition>();
+            wake.missionId = "tutorial_wake"; wake.title = "Wake Up Call";
+            wake.briefing = "Someone left a message for you under the overpass. Read it. Then make sure nobody followed you.";
+            wake.rewardXp = 150; wake.rewardMoney = 200;
+            wake.objectives = new[]
+            {
+                new Objective { type = ObjectiveType.GoTo, description = "Find the message under the overpass", targetId = "overpass" },
+                new Objective { type = ObjectiveType.Defeat, description = "Deal with the two hostiles", count = 2 },
+                new Objective { type = ObjectiveType.GoTo, description = "Get back to the plaza payphone", targetId = "plaza" },
+            };
+            AssetDatabase.CreateAsset(wake, mPath);
+            var contact = Contact<MissionContact>("Stranger in a grey coat", new Vector3(6f, 1f, 6f), vendorMat);
+            contact.mission = wake;
+            contact.dialogue = new[]
+            {
+                "You hear it too, don't you. The hum behind the rain.",
+                "There's a message waiting for you under the overpass. It isn't safe to say it out loud.",
+            };
+            Marker("overpass", new Vector3(40f, 1f, 40f));
+            Marker("plaza", new Vector3(3f, 1f, -3f));
+
             var hud = systems.AddComponent<OperativeHud>();
             hud.health = player.GetComponent<Health>();
             hud.focus = player.GetComponent<FocusMeter>();
@@ -268,6 +318,30 @@ namespace DarkCity.EditorTools
             imp.anisoLevel = 8;
             imp.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static T Contact<T>(string name, Vector3 pos, Material mat) where T : Component
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            go.name = name;
+            go.transform.position = pos;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            var zone = go.AddComponent<SphereCollider>();
+            zone.isTrigger = true; zone.radius = 1.8f;
+            var c = go.AddComponent<T>();
+            if (c is ProximityMenu pm) pm.displayName = name;
+            return c;
+        }
+
+        static void Marker(string id, Vector3 pos)
+        {
+            var go = new GameObject($"Marker {id}");
+            go.transform.position = pos;
+            var col = go.AddComponent<SphereCollider>();
+            col.isTrigger = true; col.radius = 3f;
+            go.AddComponent<MissionMarker>().markerId = id;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point; l.range = 8f; l.intensity = 5f; l.color = new Color(0.2f, 1f, 0.4f);
         }
 
         static Material MakeMat(string name, Color color, float metallic, float smoothness, Color? emission = null)

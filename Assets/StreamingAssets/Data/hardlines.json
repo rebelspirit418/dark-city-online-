@@ -1,0 +1,40 @@
+{
+ "hardlines": [
+  {
+   "hardlineId": "start",
+   "name": "Plaza Payphone",
+   "x": 3,
+   "y": 1,
+   "z": -3,
+   "yaw": 0,
+   "travelCost": 0
+  },
+  {
+   "hardlineId": "downtown",
+   "name": "Downtown Booth",
+   "x": 80,
+   "y": 1,
+   "z": 80,
+   "yaw": 180,
+   "travelCost": 25
+  },
+  {
+   "hardlineId": "harbor",
+   "name": "Harbor Line",
+   "x": -110,
+   "y": 1,
+   "z": 60,
+   "yaw": 90,
+   "travelCost": 40
+  },
+  {
+   "hardlineId": "eastern_quarter",
+   "name": "Tea House Phone",
+   "x": 120,
+   "y": 1,
+   "z": -100,
+   "yaw": 270,
+   "travelCost": 40
+  }
+ ]
+}

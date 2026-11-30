@@ -1,0 +1,178 @@
+{
+ "items": [
+  {
+   "itemId": "starter_pistol",
+   "name": "Service Pistol",
+   "kind": "weapon",
+   "slot": "weapon",
+   "price": 300,
+   "vendors": [
+    "arms_dealer"
+   ]
+  },
+  {
+   "itemId": "smg_compact",
+   "name": "Compact SMG",
+   "kind": "weapon",
+   "slot": "weapon",
+   "price": 1800,
+   "levelRequired": 4,
+   "vendors": [
+    "arms_dealer"
+   ],
+   "dropChance": 0.01
+  },
+  {
+   "itemId": "shotgun_pump",
+   "name": "Pump Shotgun",
+   "kind": "weapon",
+   "slot": "weapon",
+   "price": 2600,
+   "levelRequired": 6,
+   "vendors": [
+    "arms_dealer"
+   ]
+  },
+  {
+   "itemId": "coat_long_black",
+   "name": "Long Black Coat",
+   "kind": "coat",
+   "slot": "coat",
+   "price": 900,
+   "vendors": [
+    "tailor"
+   ]
+  },
+  {
+   "itemId": "coat_leather",
+   "name": "Leather Jacket",
+   "kind": "coat",
+   "slot": "coat",
+   "price": 650,
+   "vendors": [
+    "tailor"
+   ]
+  },
+  {
+   "itemId": "coat_warden",
+   "name": "Warden Greatcoat",
+   "kind": "coat",
+   "slot": "coat",
+   "price": 2400,
+   "faction": "wardens",
+   "standingRequired": 30,
+   "vendors": [
+    "tailor"
+   ]
+  },
+  {
+   "itemId": "coat_signal",
+   "name": "Signal Runner Coat",
+   "kind": "coat",
+   "slot": "coat",
+   "price": 2400,
+   "faction": "free_signal",
+   "standingRequired": 30,
+   "vendors": [
+    "tailor"
+   ]
+  },
+  {
+   "itemId": "coat_broker",
+   "name": "Broker Suit",
+   "kind": "coat",
+   "slot": "coat",
+   "price": 2400,
+   "faction": "brokers",
+   "standingRequired": 30,
+   "vendors": [
+    "tailor"
+   ]
+  },
+  {
+   "itemId": "shades_narrow",
+   "name": "Narrow Shades",
+   "kind": "eyewear",
+   "slot": "eyewear",
+   "price": 300,
+   "vendors": [
+    "tailor"
+   ],
+   "dropChance": 0.02
+  },
+  {
+   "itemId": "shades_round",
+   "name": "Round Shades",
+   "kind": "eyewear",
+   "slot": "eyewear",
+   "price": 350,
+   "vendors": [
+    "tailor"
+   ]
+  },
+  {
+   "itemId": "chip_focus",
+   "name": "Focus Chip",
+   "kind": "chip",
+   "slot": "chip",
+   "price": 3000,
+   "levelRequired": 5,
+   "vendors": [
+    "code_broker"
+   ],
+   "dropChance": 0.005
+  },
+  {
+   "itemId": "chip_reflex",
+   "name": "Reflex Chip",
+   "kind": "chip",
+   "slot": "chip",
+   "price": 4200,
+   "levelRequired": 8,
+   "vendors": [
+    "code_broker"
+   ]
+  },
+  {
+   "itemId": "medkit",
+   "name": "Medkit",
+   "kind": "consumable",
+   "price": 80,
+   "stackable": true,
+   "maxStack": 10,
+   "effect": "heal",
+   "value": 50,
+   "vendors": [
+    "arms_dealer",
+    "code_broker"
+   ],
+   "dropChance": 0.12
+  },
+  {
+   "itemId": "data_shard",
+   "name": "Data Shard",
+   "kind": "consumable",
+   "price": 400,
+   "stackable": true,
+   "maxStack": 20,
+   "effect": "xp",
+   "value": 150,
+   "vendors": [
+    "code_broker"
+   ],
+   "dropChance": 0.05
+  },
+  {
+   "itemId": "ammo_box",
+   "name": "Ammo Box",
+   "kind": "ammo",
+   "price": 60,
+   "stackable": true,
+   "maxStack": 30,
+   "vendors": [
+    "arms_dealer"
+   ],
+   "dropChance": 0.15
+  }
+ ]
+}

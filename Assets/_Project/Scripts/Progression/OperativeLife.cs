@@ -39,6 +39,7 @@ namespace DarkCity.Progression
         {
             _lastHardline = h;
             OperativeProgress.Data.lastHardline = h.hardlineId;
+            if (!OperativeProgress.Data.discoveredHardlines.Contains(h.hardlineId)) OperativeProgress.Data.discoveredHardlines.Add(h.hardlineId);
             OperativeProgress.Save();
             if (SystemAlert.Instance) SystemAlert.Instance.Lower(30f); // jacking out cools the system
         }

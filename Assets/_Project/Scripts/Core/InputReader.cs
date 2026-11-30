@@ -10,9 +10,12 @@ namespace DarkCity.Core
     /// </summary>
     public static class InputReader
     {
-        static Keyboard K => Keyboard.current;
-        static Gamepad G => Gamepad.current;
-        static Mouse M => Mouse.current;
+        /// <summary>Set by UI while a text field or menu has focus; gameplay input then reads as idle.</summary>
+        public static bool Blocked;
+
+        static Keyboard K => Blocked ? null : Keyboard.current;
+        static Gamepad G => Blocked ? null : Gamepad.current;
+        static Mouse M => Blocked ? null : Mouse.current;
 
         public static float Throttle
         {

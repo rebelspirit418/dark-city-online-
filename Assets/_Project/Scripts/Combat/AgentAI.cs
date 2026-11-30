@@ -25,6 +25,9 @@ namespace DarkCity.Combat
 
         public bool Engaged { get; private set; }
 
+        /// <summary>Raised when any enemy dies (network bridge reports kills to the server).</summary>
+        public static event System.Action<AgentAI> Killed;
+
         CharacterController _cc;
         Health _hp;
         float _next, _hitAt = -1f, _vy, _strafeSign = 1f;
@@ -138,6 +141,7 @@ namespace DarkCity.Combat
         void OnDied()
         {
             if (animator) animator.SetTrigger("Die");
+            Killed?.Invoke(this);
             OperativeProgress.AddXp(xpReward);
             OperativeProgress.AddMoney(moneyReward);
             if (SystemAlert.Instance) SystemAlert.Instance.Raise(rank == EnemyRank.Agent ? 20f : 6f);
