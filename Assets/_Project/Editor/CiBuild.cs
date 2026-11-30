@@ -44,6 +44,24 @@ namespace DarkCity.EditorTools
             var asphalt = MakeMat("Asphalt", new Color(0.04f, 0.05f, 0.05f), 0.1f, 0.85f);
             var concrete = MakeMat("Concrete", new Color(0.1f, 0.12f, 0.11f), 0f, 0.35f);
             var facade = MakeWindowMaterial();
+
+            // Photo-scanned CC0 materials (ambientCG) and a night city HDRI (Poly Haven); greybox fallback if missing.
+            var scanAsphalt = RealAssets.Pbr("Asphalt031", 0.8f, 0f, 0.8f);
+            if (scanAsphalt)
+            {
+                scanAsphalt.SetTextureScale("_BaseMap", new Vector2(100f, 100f));   // 400 m street plane, 4 m per tile
+                asphalt = scanAsphalt;
+            }
+            var scanConcrete = RealAssets.Pbr("Concrete049", 0.4f);
+            if (scanConcrete) { scanConcrete.SetTextureScale("_BaseMap", new Vector2(15f, 2f)); concrete = scanConcrete; }
+            var scannedFacades = new[]
+            {
+                RealAssets.Pbr("Facade009", 0.6f, 3f), RealAssets.Pbr("Facade017", 0.6f, 3f),
+                RealAssets.Pbr("Facade018A", 0.6f, 3f), RealAssets.Pbr("Facade001", 0.5f),
+                RealAssets.Pbr("Facade006", 0.5f),
+            }.Where(m => m).ToArray();
+            var skyMat = RealAssets.Sky("shanghai_bund", 0.5f);
+            if (skyMat) { sky.nightSkybox = skyMat; RenderSettings.skybox = skyMat; }
             var lampPole = MakeMat("LampPole", new Color(0.04f, 0.05f, 0.05f), 0.8f, 0.5f);
             var lampHead = MakeMat("LampHead", new Color(1f, 0.8f, 0.5f), 0f, 0.5f, new Color(1f, 0.7f, 0.4f) * 6f);
             var glow = MakeMat("CodeGreen", new Color(0.1f, 1f, 0.35f), 0f, 0.5f, new Color(0.1f, 1f, 0.35f) * 3f);
@@ -65,9 +83,16 @@ namespace DarkCity.EditorTools
                     b.transform.SetParent(blocks);
                     b.transform.position = new Vector3(x * 40f, h / 2f, z * 40f);
                     b.transform.localScale = new Vector3(24f, h, 24f);
-                    b.GetComponent<Renderer>().sharedMaterial = facade;
                     b.isStatic = true;
-                    b.AddComponent<FacadeTiling>();
+                    var tiling = b.AddComponent<FacadeTiling>();
+                    if (scannedFacades.Length > 0 && rng.NextDouble() < 0.7)
+                    {
+                        // Scanned facade textures cover about 10 x 10 m; whole tiles keep the windows aligned.
+                        b.GetComponent<Renderer>().sharedMaterial = scannedFacades[rng.Next(scannedFacades.Length)];
+                        tiling.bayWidth = 10f; tiling.floorHeight = 10f; tiling.windowsPerTexture = 1;
+                        tiling.wholeTiles = true;
+                    }
+                    else b.GetComponent<Renderer>().sharedMaterial = facade;
 
                     // Green window strips for the city glow.
                     var strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
