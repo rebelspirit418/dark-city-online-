@@ -293,6 +293,7 @@ namespace DarkCity.EditorTools
             Marker("plaza", new Vector3(3f, 1f, -3f));
 
             BuildStoryMissions(vendorMat);
+            BuildTraffic();
 
             var hud = systems.AddComponent<OperativeHud>();
             hud.health = player.GetComponent<Health>();
@@ -484,6 +485,52 @@ namespace DarkCity.EditorTools
                     Hold(25f, "Survive the first wave"), Hold(30f, "Keep moving until the line goes quiet")),
                 "Don't talk. Listen. They know your face now.",
                 "When the phone goes dead, run.");
+        }
+
+
+        /// <summary>Ambient cars (CC0 models) for the downtown grid; skipped if the models are missing.</summary>
+        static void BuildTraffic()
+        {
+            var paints = new[] { new Color(0.08f, 0.09f, 0.1f), new Color(0.25f, 0.27f, 0.3f), new Color(0.05f, 0.12f, 0.08f), new Color(0.35f, 0.33f, 0.3f) };
+            var prefabs = new System.Collections.Generic.List<GameObject>();
+            string[] ids = { "skipjack", "broadside", "longnote", "quickstep" };
+            Directory.CreateDirectory("Assets/_Project/Prefabs");
+            // MakeMat recreates assets by name, so shared materials are made exactly once.
+            var trim = MakeMat("TrafficTrim", new Color(0.015f, 0.015f, 0.018f), 0.2f, 0.5f);
+            var shared = new System.Collections.Generic.Dictionary<string, Material>
+            {
+                ["glass"] = MakeMat("TrafficGlass", new Color(0.02f, 0.03f, 0.03f), 0.9f, 0.97f),
+                ["trim"] = trim, ["interior"] = trim,
+                ["chrome"] = MakeMat("TrafficChrome", new Color(0.55f, 0.58f, 0.62f), 1f, 0.9f),
+                ["headlight"] = MakeMat("TrafficHeadlight", Color.white, 0f, 0.9f, new Color(0.9f, 1f, 0.9f) * 6f),
+                ["taillight"] = MakeMat("TrafficTaillight", new Color(0.6f, 0f, 0f), 0f, 0.9f, new Color(1f, 0.05f, 0.05f) * 5f),
+                ["signal"] = MakeMat("TrafficSignal", new Color(1f, 0.4f, 0.05f), 0f, 0.8f, new Color(1f, 0.35f, 0.02f) * 2f),
+                ["tyre"] = MakeMat("TrafficTyre", new Color(0.02f, 0.02f, 0.022f), 0f, 0.3f),
+                ["rim"] = MakeMat("TrafficRim", new Color(0.6f, 0.62f, 0.66f), 1f, 0.8f),
+            };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                if (!CarModels.Exists(ids[i])) continue;
+                var root = new GameObject("Car " + ids[i]);
+                var mats = new System.Collections.Generic.Dictionary<string, Material>(shared) { ["paint"] = MakeMat("TrafficPaint" + i, paints[i], 0.8f, 0.9f) };
+                var model = CarModels.Build(ids[i], root.transform, mats);
+                var bb = model.bounds;
+                var col = root.AddComponent<BoxCollider>();
+                col.center = new Vector3(bb.center.x, Mathf.Max(bb.center.y, 0.7f), bb.center.z);
+                col.size = new Vector3(bb.size.x, Mathf.Max(bb.size.y - 0.3f, 1f), bb.size.z);
+                var beam = new GameObject("Headlight Beam").AddComponent<Light>();
+                beam.transform.SetParent(root.transform, false);
+                beam.transform.localPosition = new Vector3(0f, 0.7f, bb.max.z + 0.3f);
+                beam.transform.localRotation = Quaternion.Euler(10f, 0f, 0f);
+                beam.type = LightType.Spot; beam.range = 22f; beam.spotAngle = 70f; beam.intensity = 3f;
+                beam.color = new Color(0.85f, 1f, 0.9f); beam.shadows = LightShadows.None;
+                string path = $"Assets/_Project/Prefabs/Traffic_{ids[i]}.prefab";
+                AssetDatabase.DeleteAsset(path);
+                prefabs.Add(PrefabUtility.SaveAsPrefabAsset(root, path));
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+            if (prefabs.Count == 0) return;
+            new GameObject("City Traffic").AddComponent<CityTraffic>().carPrefabs = prefabs.ToArray();
         }
 
         static void Marker(string id, Vector3 pos)
