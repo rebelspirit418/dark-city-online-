@@ -49,6 +49,23 @@ namespace DarkCity.Animation
                 body.transform.position += Vector3.up * (feetWorld - b.min.y);
             }
 
+            // Crowd variety: everyone but the player gets their own shade of suit and hair.
+            bool isPlayer = go.CompareTag("Player") || go.name.Contains("Driver") || go.name.Contains("Player") || go.name.Contains("Operative");
+            if (!isPlayer)
+            {
+                var mpb = new MaterialPropertyBlock();
+                float v = UnityEngine.Random.Range(0.62f, 1.08f);
+                var tint = new Color(v * UnityEngine.Random.Range(0.94f, 1.04f), v, v * UnityEngine.Random.Range(0.94f, 1.06f));
+                float hv = UnityEngine.Random.Range(0.35f, 1.1f);
+                foreach (var r in renderers)
+                {
+                    bool hair = r.name.Contains("Hair") || r.name.Contains("Eyelash");
+                    r.GetPropertyBlock(mpb);
+                    mpb.SetColor("_BaseColor", hair ? new Color(hv, hv * 0.92f, hv * 0.85f) : tint);
+                    r.SetPropertyBlock(mpb);
+                }
+            }
+
             // The placeholder capsule renderer is no longer needed.
             var own = go.GetComponent<MeshRenderer>();
             if (own) own.enabled = false;
