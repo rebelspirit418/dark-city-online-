@@ -1,15 +1,15 @@
+using DarkCity.Progression;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace DarkCity.Combat
 {
     public enum EnemyRank { Thug, Security, Operative, Agent }
 
     /// <summary>
-    /// Enemy fighter. Thugs are slow and readable; Agents are fast, block often, dodge and hit hard.
-    /// Agents should feel like something you escape from at low level.
+    /// Enemy fighter. Thugs are slow and readable; Agents are fast, dodge often and hit hard -
+    /// something to escape from at low level. CharacterController steering, no NavMesh needed.
     /// </summary>
-    [RequireComponent(typeof(NavMeshAgent), typeof(Health))]
+    [RequireComponent(typeof(CharacterController), typeof(Health))]
     public class AgentAI : MonoBehaviour
     {
         public EnemyRank rank = EnemyRank.Thug;
@@ -17,28 +17,31 @@ namespace DarkCity.Combat
         public Animator animator;
         public string playerTag = "Player";
         public float sightRange = 25f;
+        public float circleDistance = 3f;
 
         [Header("Auto-filled from rank (override after Awake if needed)")]
         public float moveSpeed, attackDamage, attackCooldown, telegraph, dodgeChance;
+        public int xpReward, moneyReward;
 
-        NavMeshAgent _nav;
+        public bool Engaged { get; private set; }
+
+        CharacterController _cc;
         Health _hp;
-        float _next, _hitAt = -1f;
-        Vector3 _knock;
+        float _next, _hitAt = -1f, _vy, _strafeSign = 1f;
+        Vector3 _knock, _dodge;
 
         void Awake()
         {
-            _nav = GetComponent<NavMeshAgent>();
+            _cc = GetComponent<CharacterController>();
             _hp = GetComponent<Health>();
             ApplyRank(rank);
-            _hp.Died += () =>
+            _strafeSign = Random.value < 0.5f ? -1f : 1f;
+            _hp.Died += OnDied;
+            _hp.Damaged += (_, src) =>
             {
-                _nav.isStopped = true;
-                if (animator) animator.SetTrigger("Die");
-                foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
-                Destroy(gameObject, 6f);
+                if (src && !target) target = src.transform;
+                if (Random.value < dodgeChance) Dodge();
             };
-            _hp.Damaged += (_, __) => { if (Random.value < dodgeChance) Dodge(); };
         }
 
         /// <summary>Sets stats for a rank. Call after AddComponent to change the default rank.</summary>
@@ -47,73 +50,101 @@ namespace DarkCity.Combat
             rank = r;
             switch (r)
             {
-                case EnemyRank.Thug: Set(3.5f, 7f, 2.0f, 0.45f, 0f, 60f); break;
-                case EnemyRank.Security: Set(4.5f, 10f, 1.6f, 0.38f, 0.1f, 90f); break;
-                case EnemyRank.Operative: Set(6f, 14f, 1.2f, 0.3f, 0.25f, 140f); break;
-                case EnemyRank.Agent: Set(9f, 25f, 0.8f, 0.22f, 0.55f, 400f); break;
+                case EnemyRank.Thug: Set(3.5f, 7f, 2.0f, 0.45f, 0f, 60f, 20, 30); break;
+                case EnemyRank.Security: Set(4.5f, 10f, 1.6f, 0.38f, 0.1f, 90f, 40, 60); break;
+                case EnemyRank.Operative: Set(6f, 14f, 1.2f, 0.3f, 0.25f, 140f, 90, 120); break;
+                case EnemyRank.Agent: Set(9f, 25f, 0.8f, 0.22f, 0.55f, 400f, 400, 500); break;
             }
-            _nav.speed = moveSpeed;
         }
 
-        void Set(float speed, float dmg, float cd, float tel, float dodge, float health)
+        void Set(float speed, float dmg, float cd, float tel, float dodge, float health, int xp, int money)
         {
             moveSpeed = speed; attackDamage = dmg; attackCooldown = cd; telegraph = tel; dodgeChance = dodge;
-            _hp.maxHealth = health; _hp.Heal(health);
+            xpReward = xp; moneyReward = money;
+            if (!_hp) _hp = GetComponent<Health>();
+            _hp.maxHealth = health; _hp.Revive();
         }
 
         void Start()
         {
             if (!target) { var p = GameObject.FindGameObjectWithTag(playerTag); if (p) target = p.transform; }
+            _next = Time.time + Random.Range(0.4f, attackCooldown);
         }
 
         public void Knockback(Vector3 v) => _knock = v * (rank == EnemyRank.Agent ? 0.3f : 1f);
 
         void Dodge()
         {
-            Vector3 side = Random.value < 0.5f ? transform.right : -transform.right;
-            _nav.Move(side * 2.5f);
+            _dodge = (Random.value < 0.5f ? transform.right : -transform.right) * 10f;
             if (animator) animator.SetTrigger("Dodge");
         }
 
         void Update()
         {
-            if (_hp.IsDead || !target) return;
-            if (_knock.sqrMagnitude > 0.01f) { _nav.Move(_knock * Time.deltaTime * 4f); _knock = Vector3.Lerp(_knock, Vector3.zero, 8f * Time.deltaTime); }
-            if (_hp.IsStunned) { _nav.isStopped = true; _hitAt = -1f; return; }
-            _nav.isStopped = false;
+            if (_hp.IsDead) return;
+            Vector3 move = Vector3.zero;
+            if (_knock.sqrMagnitude > 0.01f) { move += _knock * 4f; _knock = Vector3.Lerp(_knock, Vector3.zero, 8f * Time.deltaTime); }
+            if (_dodge.sqrMagnitude > 0.01f) { move += _dodge; _dodge = Vector3.Lerp(_dodge, Vector3.zero, 10f * Time.deltaTime); }
 
-            float d = Vector3.Distance(transform.position, target.position);
-            if (d > sightRange) { _nav.ResetPath(); return; }
-
-            if (_hitAt > 0f)
+            if (target && target.gameObject.activeInHierarchy)
             {
-                if (Time.time >= _hitAt)
+                Vector3 to = Vector3.ProjectOnPlane(target.position - transform.position, Vector3.up);
+                float d = to.magnitude;
+                Engaged = d < sightRange;
+
+                if (_hp.IsStunned) _hitAt = -1f;
+                else if (_hitAt > 0f)
                 {
-                    _hitAt = -1f;
-                    if (d < 2.2f)
+                    if (Time.time >= _hitAt)
                     {
-                        var mc = target.GetComponentInParent<MartialCombat>();
-                        if (mc) mc.ReceiveHit(attackDamage, gameObject);
-                        else target.GetComponentInParent<Health>()?.TakeDamage(attackDamage, gameObject);
+                        _hitAt = -1f;
+                        if (d < 2.2f)
+                        {
+                            var mc = target.GetComponentInParent<MartialCombat>();
+                            if (mc) mc.ReceiveHit(attackDamage, gameObject);
+                            else
+                            {
+                                var hp = target.GetComponentInParent<Health>();
+                                if (hp) hp.TakeDamage(attackDamage, gameObject);
+                            }
+                        }
                     }
                 }
-                return;
+                else if (Engaged)
+                {
+                    if (to.sqrMagnitude > 0.01f)
+                        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), 12f * Time.deltaTime);
+                    if (d < 1.8f && Time.time >= _next)
+                    {
+                        if (animator) animator.SetTrigger("Attack");
+                        _hitAt = Time.time + telegraph;
+                        _next = Time.time + attackCooldown * Random.Range(0.8f, 1.2f);
+                    }
+                    else if (Time.time >= _next) move += to.normalized * moveSpeed;
+                    else
+                    {
+                        Vector3 radial = to.normalized * (d - circleDistance);
+                        move += Vector3.ClampMagnitude(radial, moveSpeed) + Vector3.Cross(Vector3.up, to.normalized) * _strafeSign * moveSpeed * 0.4f;
+                    }
+                }
             }
 
-            if (d < 1.8f && Time.time >= _next)
-            {
-                _nav.isStopped = true;
-                transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(target.position - transform.position, Vector3.up));
-                if (animator) animator.SetTrigger("Attack");
-                _hitAt = Time.time + telegraph;
-                _next = Time.time + attackCooldown * Random.Range(0.8f, 1.2f);
-                return;
-            }
+            _vy = _cc.isGrounded ? -2f : _vy - 20f * Time.deltaTime;
+            move.y = _vy;
+            _cc.Move(move * Time.deltaTime);
+            if (animator) animator.SetFloat("Speed", new Vector2(move.x, move.z).magnitude / Mathf.Max(0.1f, moveSpeed));
+        }
 
-            Vector3 dest = Time.time >= _next ? target.position
-                : target.position + (transform.position - target.position).normalized * 3f;
-            _nav.SetDestination(dest);
-            if (animator) animator.SetFloat("Speed", _nav.velocity.magnitude / Mathf.Max(0.1f, _nav.speed));
+        void OnDied()
+        {
+            if (animator) animator.SetTrigger("Die");
+            OperativeProgress.AddXp(xpReward);
+            OperativeProgress.AddMoney(moneyReward);
+            if (SystemAlert.Instance) SystemAlert.Instance.Raise(rank == EnemyRank.Agent ? 20f : 6f);
+            _cc.enabled = false;
+            transform.rotation = Quaternion.Euler(90f, transform.eulerAngles.y, 0f);
+            transform.position += Vector3.down * 0.6f;
+            Destroy(gameObject, 6f);
         }
     }
 }

@@ -9,6 +9,7 @@ on:
       - 'Assets/**'
       - 'Packages/**'
       - 'ProjectSettings/**'
+      - 'Server/**'
       - '.github/workflows/**'
 
 concurrency:
@@ -16,6 +17,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build server
+        run: dotnet build Server/DarkCity.Server.csproj -c Release 2>&1 | tee server-build.log
+      - name: Report server errors
+        if: always()
+        run: grep -E "error CS" server-build.log | head -15 | while IFS= read -r l; do echo "::error::${l:0:900}"; done || true
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90

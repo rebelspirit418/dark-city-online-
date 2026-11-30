@@ -4,6 +4,9 @@ using System.Linq;
 using DarkCity.Combat;
 using DarkCity.Player;
 using DarkCity.World;
+using DarkCity.Npc;
+using DarkCity.Progression;
+using DarkCity.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -132,6 +135,64 @@ namespace DarkCity.EditorTools
             var orbit = camGo.AddComponent<OrbitCamera>();
             orbit.target = player.transform;
             op.cameraTransform = camGo.transform;
+
+            // Rules of the simulation: alert level, enemies by alert, respawn at hardlines, HUD.
+            var systems = new GameObject("Systems");
+            systems.AddComponent<SystemAlert>();
+            var spawner = systems.AddComponent<EnemySpawner>();
+            spawner.player = player.transform;
+            spawner.rankMaterials = new[]
+            {
+                MakeMat("RankThug", new Color(0.3f, 0.2f, 0.12f), 0f, 0.4f),
+                MakeMat("RankSecurity", new Color(0.1f, 0.12f, 0.25f), 0.2f, 0.5f),
+                MakeMat("RankOperative", new Color(0.2f, 0.2f, 0.22f), 0.4f, 0.7f),
+                MakeMat("RankAgent", new Color(0.05f, 0.08f, 0.06f), 0.6f, 0.9f, new Color(0.05f, 0.4f, 0.12f)),
+            };
+            var life = player.AddComponent<OperativeLife>();
+            var hardlineGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            hardlineGo.name = "Hardline Phone";
+            hardlineGo.transform.position = new Vector3(3f, 1.1f, -3f);
+            hardlineGo.transform.localScale = new Vector3(0.6f, 2.2f, 0.6f);
+            hardlineGo.GetComponent<Renderer>().sharedMaterial = glow;
+            UnityEngine.Object.DestroyImmediate(hardlineGo.GetComponent<BoxCollider>());
+            var hlTrigger = hardlineGo.AddComponent<SphereCollider>();
+            hlTrigger.isTrigger = true; hlTrigger.radius = 1.5f;
+            var hardline = hardlineGo.AddComponent<Hardline>();
+            hardline.hardlineId = "start";
+            var spawnMarker = new GameObject("Fallback Spawn").transform;
+            spawnMarker.position = player.transform.position;
+            life.fallbackSpawn = spawnMarker;
+            hardline.spawnPoint = spawnMarker;
+
+            // Pedestrians; a few will be taken over by the system.
+            var pedMat = MakeMat("Pedestrian", new Color(0.35f, 0.35f, 0.33f), 0f, 0.4f);
+            var eyeMat = MakeMat("Eyes", Color.black, 0f, 0.8f, Color.black);
+            var rngPed = new System.Random(99);
+            for (int i = 0; i < 14; i++)
+            {
+                var ped = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                ped.name = "Pedestrian";
+                UnityEngine.Object.DestroyImmediate(ped.GetComponent<CapsuleCollider>());
+                ped.transform.position = new Vector3((float)(rngPed.NextDouble() * 120 - 60), 1.1f, (float)(rngPed.NextDouble() * 120 - 60));
+                ped.GetComponent<Renderer>().sharedMaterial = pedMat;
+                var pcc = ped.AddComponent<CharacterController>();
+                pcc.height = 1.85f; pcc.radius = 0.33f;
+                ped.AddComponent<Health>().maxHealth = 40f;
+                var eyes = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                UnityEngine.Object.DestroyImmediate(eyes.GetComponent<BoxCollider>());
+                eyes.name = "Eyes";
+                eyes.transform.SetParent(ped.transform, false);
+                eyes.transform.localPosition = new Vector3(0f, 0.65f, 0.48f);
+                eyes.transform.localScale = new Vector3(0.45f, 0.06f, 0.05f);
+                eyes.GetComponent<Renderer>().sharedMaterial = eyeMat;
+                var npc = ped.AddComponent<PossessedNpc>();
+                npc.eyeRenderers = new[] { eyes.GetComponent<Renderer>() };
+            }
+
+            var hud = systems.AddComponent<OperativeHud>();
+            hud.health = player.GetComponent<Health>();
+            hud.focus = player.GetComponent<FocusMeter>();
+            hud.guns = player.GetComponent<Gunplay>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

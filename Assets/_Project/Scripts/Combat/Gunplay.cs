@@ -96,6 +96,8 @@ namespace DarkCity.Combat
                 if (hp) hp.TakeDamage(g.damage / g.pellets * (focus ? focus.DamageMultiplier : 1f), gameObject);
             }
             if (animator) animator.SetTrigger("Fire");
+            var life = GetComponent<Progression.OperativeLife>();
+            if (life) life.OnShotFired();
         }
 
         IEnumerator Reload()

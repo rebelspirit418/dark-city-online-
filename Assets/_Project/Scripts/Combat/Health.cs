@@ -31,5 +31,8 @@ namespace DarkCity.Combat
         }
 
         public void Heal(float amount) => Current = Mathf.Min(maxHealth, Current + amount);
+
+        /// <summary>Full restore, also from dead (respawn, rank change).</summary>
+        public void Revive() => Current = maxHealth;
     }
 }
