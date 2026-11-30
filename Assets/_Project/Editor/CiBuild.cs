@@ -81,6 +81,15 @@ namespace DarkCity.EditorTools
 
             var rng = new System.Random(7);
             var blocks = new GameObject("Blocks").transform;
+            blocks.gameObject.AddComponent<BeaconBlinker>();
+            var roofGear = MakeMat("RoofGear", new Color(0.08f, 0.09f, 0.085f), 0.4f, 0.4f);
+            var beacon = MakeMat("RoofBeacon", new Color(1f, 0.05f, 0.05f), 0f, 0.5f, new Color(1f, 0.05f, 0.05f) * 12f);
+            var billboardMats = new[]
+            {
+                MakeMat("BillboardJade", new Color(0.2f, 1f, 0.5f), 0f, 0.5f, new Color(0.15f, 1f, 0.45f) * 4f),
+                MakeMat("BillboardAmber", new Color(1f, 0.7f, 0.25f), 0f, 0.5f, new Color(1f, 0.6f, 0.2f) * 4f),
+                MakeMat("BillboardCold", new Color(0.6f, 0.85f, 1f), 0f, 0.5f, new Color(0.5f, 0.8f, 1f) * 3.5f),
+            };
             for (int x = -3; x <= 3; x++)
                 for (int z = -3; z <= 3; z++)
                 {
@@ -109,6 +118,37 @@ namespace DarkCity.EditorTools
                     strip.transform.localPosition = new Vector3(0f, 0.2f, 0.505f);
                     strip.transform.localScale = new Vector3(0.6f, 0.02f, 0.01f);
                     strip.GetComponent<Renderer>().sharedMaterial = glow;
+
+                    // Skyline detail: roof units, masts with blinking beacons, the odd neon billboard.
+                    Vector3 roof = new Vector3(x * 40f, h, z * 40f);
+                    GameObject Roof(string n, Vector3 off, Vector3 sc, Material m)
+                    {
+                        var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        g.name = n; UnityEngine.Object.DestroyImmediate(g.GetComponent<Collider>());
+                        g.transform.SetParent(blocks); g.transform.position = roof + off; g.transform.localScale = sc;
+                        g.GetComponent<Renderer>().sharedMaterial = m; g.isStatic = true;
+                        return g;
+                    }
+                    for (int u = 0; u < 2; u++)
+                        Roof("Roof Unit", new Vector3((float)rng.NextDouble() * 14f - 7f, 0.9f, (float)rng.NextDouble() * 14f - 7f), new Vector3(3f, 1.8f, 2.5f), roofGear);
+                    if (h > 45f)
+                    {
+                        float mast = 6f + (float)rng.NextDouble() * 10f;
+                        Roof("Mast", new Vector3(0f, mast / 2f, 0f), new Vector3(0.35f, mast, 0.35f), roofGear);
+                        var bc = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                        bc.name = "Beacon"; UnityEngine.Object.DestroyImmediate(bc.GetComponent<Collider>());
+                        bc.transform.SetParent(blocks); bc.transform.position = roof + Vector3.up * (mast + 0.3f); bc.transform.localScale = Vector3.one * 0.7f;
+                        bc.GetComponent<Renderer>().sharedMaterial = beacon;
+                    }
+                    if (h > 30f && rng.NextDouble() < 0.3)
+                    {
+                        var face = rng.Next(2) == 0 ? Vector3.forward : Vector3.right;
+                        var panel = Roof("Billboard", face * 10.5f + Vector3.up * 6.5f, Vector3.one, billboardMats[rng.Next(billboardMats.Length)]);
+                        panel.transform.rotation = Quaternion.LookRotation(face);
+                        panel.transform.localScale = new Vector3(16f, 7f, 0.3f);
+                        foreach (float s2 in new[] { -5f, 5f })
+                            Roof("Billboard Leg", face * 10.5f + Vector3.Cross(Vector3.up, face) * s2 + Vector3.up * 1.5f, new Vector3(0.4f, 3f, 0.4f), roofGear);
+                    }
 
                     var lamp = new GameObject("Street Lamp").AddComponent<Light>();
                     lamp.type = LightType.Point;
