@@ -20,12 +20,13 @@ plus a standalone .NET 8 server in `Server/`. Read `docs/DESIGN.md` for the desi
 |------|---------|
 | Core | InputReader, WorldRules |
 | Player | OperativeController (run, double jump, wall run, wall jump, dodge), OrbitCamera |
-| Combat | Health, FocusMeter (slow-mo), MartialCombat (strings, throw, perfect-block counter), AgentAI (Thug..Agent ranks), Gunplay (guns, slow-mo dive) |
+| Combat | Health, FocusMeter (slow-mo), MartialCombat (strings, throw, perfect-block counter), AgentAI (Thug..Agent ranks, CharacterController, no NavMesh), Gunplay (guns, slow-mo dive) |
 | Abilities | AbilityDefinition, AbilityLoadout (4 slots, swap at hardlines) |
 | Missions | MissionDefinition, MissionSystem, MissionMarker |
 | World | Hardline (spawn, fast travel, loadout, save point), NightSky (always night), BuildingDoor + InteriorSpawn (enterable buildings) |
-| Npc | PossessedNpc (green code eyes, turns hostile) |
-| UI | CharacterCreator (text-only narration, no voice-over) |
+| Npc | PossessedNpc (wanders, green code eyes, turns hostile; more likely at high alert) |
+| Progression | OperativeProgress (XP/levels/money/inventory save), SystemAlert (calm/watched/hunted/lockdown), EnemySpawner, OperativeLife (alert from fights/shots, respawn at hardline) |
+| UI | CharacterCreator (text-only narration, no voice-over), OperativeHud (prototype) |
 | Net | NetClient (TCP JSON lines), RemotePlayerManager |
 | Shared | Protocol |
 | Server | Program, GameServer, Session, CharacterStore, MissionCatalog, Json, Log |
@@ -35,4 +36,5 @@ Compiles and builds. Windows .exe is produced by GitHub Actions (`.github/workfl
 The build method in `Assets/_Project/Editor/CiBuild.cs` generates the prototype scene from code. The user does not run Unity locally.
 On build failure, the `report` job pushes the Unity log to the `ci-logs` branch (`errors.txt`, `build.log`): read it with
 `git fetch origin +ci-logs:refs/remotes/origin/ci-logs && git show origin/ci-logs:errors.txt`.
+CI also builds the server (`server` job, .NET 8).
 Never change scripting defines or input handling inside the build method (causes "script class layout is incompatible").
