@@ -23,15 +23,19 @@ plus a standalone .NET 8 server in `Server/`. Read `docs/DESIGN.md` for the desi
 | Combat | Health, FocusMeter (slow-mo), MartialCombat (strings, throw, perfect-block counter), AgentAI (Thug..Agent ranks, CharacterController, no NavMesh), Gunplay (guns, slow-mo dive) |
 | Abilities | AbilityDefinition, AbilityLoadout (4 slots, swap at hardlines) |
 | Missions | MissionDefinition, MissionSystem, MissionMarker |
-| World | Hardline (spawn, fast travel, loadout, save point), NightSky (always night), BuildingDoor + InteriorSpawn (enterable buildings) |
+| World | Hardline (spawn, fast travel, loadout, save point), NightSky (always night), BuildingDoor (scene or same-scene `target` doors) + InteriorSpawn, FacadeTiling |
 | Npc | PossessedNpc (wanders, green code eyes, turns hostile; more likely at high alert) |
 | Progression | OperativeProgress (XP/levels/money/inventory save), SystemAlert (calm/watched/hunted/lockdown), EnemySpawner, OperativeLife (alert from fights/shots, respawn at hardline) |
 | UI | CharacterCreator (text-only narration), OperativeHud, UiState, ProximityMenu, ConnectScreen, ChatUi, InventoryMenu, VendorMenu, AbilityTrainer, HardlineTravelMenu, MissionContact, SocialPrompts |
 | Data | GameData (client copy of Server/*.json in StreamingAssets/Data, regenerate when server data changes) |
-| Animation | AnimEvents, ProceduralHumanoid, ProceduralAnimator (locomotion, attacks, block, wall run) |
+| Animation | AnimEvents, ProceduralHumanoid, ProceduralAnimator (fallback), HumanoidLibrary, HumanoidVisuals (skinned Mixamo body or fallback), MixamoAnimator |
 | Net | NetClient (TCP JSON lines, protocol v2, heartbeat), RemotePlayerManager, NetGameBridge (kills, missions, hardlines, teleports, PvP, world events) |
 | Shared | Protocol |
 | Server | Program, GameServer (+ .Economy .Progress .Social .Admin partials), Session, Party, CharacterStore, Catalogs, MissionCatalog, Json, Log; data: items/abilities/hardlines/missions/server.json |
+
+## Art pipeline
+- Editor helpers: `RealAssets` (ambientCG textures, Poly Haven HDRI), `MixamoRig` (avatar, clips, controller, Human prefab), `LanternDistrict` (East-Asian quarter + in-scene interiors).
+- Third-party art in `Assets/ThirdParty/` is plain git (no LFS: uploads are blocked from the build agent). Mixamo FBX are re-exported by `tools/mixamo_strip.py` (Blender bpy) to drop embedded textures.
 
 ## Status
 Compiles and builds. Windows .exe is produced by GitHub Actions (`.github/workflows/build-windows.yml`, game-ci, Unity 6000.3.27f2).
