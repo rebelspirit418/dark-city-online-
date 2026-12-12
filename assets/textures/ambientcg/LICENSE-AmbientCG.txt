@@ -1,0 +1,2 @@
+Textures from ambientCG (https://ambientcg.com), licensed CC0 1.0 Universal.
+Resized and re-encoded for this project.

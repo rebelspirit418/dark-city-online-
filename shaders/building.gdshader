@@ -1,17 +1,21 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
-// Procedural building facade: window grid, some of them lit.
-// Cheap enough to run on every building without a single texture file.
+// Night building facade from CC0 photo textures (ambientCG): colour, normal and
+// lit-window emission, tiled in metres so every building keeps a true scale.
+// Adds street grime at the base and rain streaks / wet sheen on the walls.
 
-uniform vec3 wall_colour : source_color = vec3(0.45, 0.44, 0.42);
-uniform vec3 roof_colour : source_color = vec3(0.20, 0.20, 0.22);
-uniform vec3 window_colour : source_color = vec3(0.07, 0.09, 0.13);
-uniform vec3 window_lit_colour : source_color = vec3(1.0, 0.86, 0.58);
+uniform sampler2D facade_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D facade_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D facade_emission : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_emission = false;
+uniform sampler2D roof_colour_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec2 tile_metres = vec2(12.0, 12.0);
+uniform vec3 tint : source_color = vec3(1.0);
+uniform vec3 window_glow : source_color = vec3(1.0, 0.86, 0.6);
+uniform float glow_energy = 1.6;
+uniform float lit_ratio = 0.35;
 uniform float building_height = 20.0;
-uniform float floor_height = 3.4;
-uniform float window_span = 2.6;
-uniform float lit_ratio = 0.22;
 uniform float seed = 0.0;
 
 varying vec3 local_pos;
@@ -28,42 +32,29 @@ float hash(vec2 p) {
 
 void fragment() {
 	bool is_wall = abs(local_normal.y) < 0.5;
-
-	vec3 albedo = is_wall ? wall_colour : roof_colour;
-	float rough = 0.85;
-	float metal = 0.0;
-	float lit = 0.0;
-
 	if (is_wall) {
-		// Horizontal axis depends on which wall we're on.
 		float horiz = abs(local_normal.x) > 0.5 ? local_pos.z : local_pos.x;
-		// Shift so the window rows start from the pavement, not the mid-point.
 		float vert = local_pos.y + building_height * 0.5;
-
-		vec2 cell = vec2(floor(horiz / window_span), floor(vert / floor_height));
-		vec2 f = vec2(fract(horiz / window_span), fract(vert / floor_height));
-
-		// Leave the ground floor as solid frontage.
-		bool above_ground_floor = vert > floor_height;
-		bool in_window = f.x > 0.16 && f.x < 0.84 && f.y > 0.22 && f.y < 0.78;
-
-		if (in_window && above_ground_floor) {
-			if (hash(cell) < lit_ratio) {
-				albedo = window_lit_colour;
-				lit = 1.0;
-			} else {
-				albedo = window_colour;
-			}
-			rough = 0.12;
-			metal = 0.35;
-		} else if (f.y < 0.06) {
-			// Slim band between floors, breaks up flat walls.
-			albedo *= 0.82;
+		vec2 uv = vec2(horiz / tile_metres.x + seed, -vert / tile_metres.y);
+		vec3 col = texture(facade_colour, uv).rgb * tint;
+		// Grime and wet darkening near the pavement, rain streaks running down.
+		float base = smoothstep(4.0, 0.0, vert);
+		float streak = smoothstep(0.55, 1.0, hash(vec2(floor(horiz * 1.7), 3.0))) * 0.35;
+		col *= mix(1.0, 0.55, base) * (1.0 - streak * 0.5);
+		ALBEDO = col;
+		NORMAL_MAP = texture(facade_normal, uv).rgb;
+		ROUGHNESS = mix(0.55, 0.3, base + streak);
+		SPECULAR = 0.6;
+		if (has_emission) {
+			// Only some windows are lit: switch whole texture tiles on or off.
+			vec2 cell = floor(uv * vec2(3.0, 4.0));
+			float on = step(hash(cell), lit_ratio);
+			vec3 e = texture(facade_emission, uv).rgb;
+			EMISSION = e * window_glow * glow_energy * on;
 		}
+	} else {
+		vec2 uv = local_pos.xz / 9.0;
+		ALBEDO = texture(roof_colour_tex, uv).rgb * 0.45;
+		ROUGHNESS = 0.4;
 	}
-
-	ALBEDO = albedo;
-	ROUGHNESS = rough;
-	METALLIC = metal;
-	EMISSION = window_lit_colour * lit * 1.4;
 }

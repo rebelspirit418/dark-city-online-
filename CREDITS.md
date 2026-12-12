@@ -27,3 +27,5 @@ allows redistribution (CC0, CC-BY or an MIT-compatible licence).
 ## Dark City Online
 
 The project base (code, scenes, shaders) is OpenCity by Charan Raj Kandula, https://github.com/webgl-games/opencity, MIT (`LICENSE`).
+| Facade, asphalt and concrete textures in `assets/textures/ambientcg/` | ambientCG, https://ambientcg.com | CC0 1.0 |
+| Fonts in `assets/fonts/` | Sedgwick Ave Display, Rubik Wet Paint, Share Tech Mono (SIL OFL 1.1); Permanent Marker, Special Elite (Apache 2.0) via Google Fonts | licence files next to the fonts |

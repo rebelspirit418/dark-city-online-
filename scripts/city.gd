@@ -10,7 +10,7 @@ const GROUND_SHADER := preload("res://shaders/ground.gdshader")
 
 const BLOCK_SIZE := 46.0  ## one block, road included
 const ROAD_WIDTH := 14.0  ## gap left between sidewalk slabs
-const GRID := 7           ## GRID x GRID blocks
+const GRID := 13          ## GRID x GRID blocks (odd keeps the spawn roads in place)
 const SIDEWALK_HEIGHT := 0.16
 
 ## Concrete / brick / glass-tower facade tones.
@@ -23,12 +23,31 @@ const FACADE_TONES: Array[Color] = [
 	Color(0.30, 0.33, 0.36),
 ]
 
+## CC0 photo facades (ambientCG). Lit = has a window emission map.
+const FACADES := [
+	{"name": "Facade009", "lit": true, "tile": Vector2(14.0, 14.0), "tower": true},
+	{"name": "Facade017", "lit": true, "tile": Vector2(16.0, 16.0), "tower": true},
+	{"name": "Facade018A", "lit": true, "tile": Vector2(10.0, 10.0), "tower": false},
+	{"name": "Facade001", "lit": false, "tile": Vector2(9.0, 9.0), "tower": false},
+	{"name": "Facade006", "lit": false, "tile": Vector2(9.0, 9.0), "tower": false},
+]
+const TEX_DIR := "res://assets/textures/ambientcg/"
+
 var _rng := RandomNumberGenerator.new()
+var _facade_tex: Array = []
+var _concrete: Texture2D
 
 
 func _ready() -> void:
 	# Fixed seed so the city is the same every run while we're tuning.
 	_rng.seed = 20260809
+	_concrete = load(TEX_DIR + "Concrete049_Color.jpg")
+	for f in FACADES:
+		_facade_tex.append({
+			"colour": load(TEX_DIR + f.name + "_Color.jpg"),
+			"normal": load(TEX_DIR + f.name + "_NormalGL.jpg"),
+			"emission": load(TEX_DIR + f.name + "_Emission.jpg") if f.lit else null,
+		})
 	_build_ground()
 	_build_boundary()
 	for gx in GRID:
@@ -65,6 +84,8 @@ func _build_ground() -> void:
 	mat.shader = GROUND_SHADER
 	mat.set_shader_parameter("block_size", BLOCK_SIZE)
 	mat.set_shader_parameter("world_extent", extent)
+	mat.set_shader_parameter("asphalt_tex", load(TEX_DIR + "Asphalt031_Color.jpg"))
+	mat.set_shader_parameter("asphalt_normal", load(TEX_DIR + "Asphalt031_NormalGL.jpg"))
 
 	var mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -99,7 +120,7 @@ func _build_block(gx: int, gz: int) -> void:
 	_add_box(
 		centre + Vector3(0.0, SIDEWALK_HEIGHT * 0.5, 0.0),
 		Vector3(inner, SIDEWALK_HEIGHT, inner),
-		_plain_material(Color(0.38, 0.38, 0.40), 0.9))
+		_sidewalk_material())
 
 	# Downtown sits in the middle of the map, so towers get taller toward it.
 	var from_centre := Vector2(gx - (GRID - 1) * 0.5, gz - (GRID - 1) * 0.5).length()
@@ -122,18 +143,51 @@ func _build_block(gx: int, gz: int) -> void:
 			_add_box(
 				Vector3(px, SIDEWALK_HEIGHT + height * 0.5, pz),
 				Vector3(w, height, d),
-				_facade_material(height))
+				_facade_material(height, downtown))
 
 
-func _facade_material(height: float) -> ShaderMaterial:
+## Downtown gets glass and office towers, the outer districts old brick and plaster.
+func _facade_material(height: float, downtown: float) -> ShaderMaterial:
+	var pool: Array[int] = []
+	for i in FACADES.size():
+		var tower: bool = FACADES[i].tower
+		if (downtown > 0.45 and height > 35.0) == tower or _rng.randf() < 0.15:
+			pool.append(i)
+	if pool.is_empty():
+		pool.append(_rng.randi() % FACADES.size())
+	var idx: int = pool[_rng.randi() % pool.size()]
+	var f: Dictionary = FACADES[idx]
+	var t: Dictionary = _facade_tex[idx]
 	var mat := ShaderMaterial.new()
 	mat.shader = BUILDING_SHADER
-	mat.set_shader_parameter("wall_colour", FACADE_TONES[_rng.randi() % FACADE_TONES.size()])
+	mat.set_shader_parameter("facade_colour", t.colour)
+	mat.set_shader_parameter("facade_normal", t.normal)
+	mat.set_shader_parameter("has_emission", t.emission != null)
+	if t.emission != null:
+		mat.set_shader_parameter("facade_emission", t.emission)
+	mat.set_shader_parameter("roof_colour_tex", _concrete)
+	mat.set_shader_parameter("tile_metres", f.tile)
+	var tone: Color = FACADE_TONES[_rng.randi() % FACADE_TONES.size()]
+	mat.set_shader_parameter("tint", Color(1, 1, 1).lerp(tone * 1.6, 0.25))
+	mat.set_shader_parameter("window_glow", [Color(1.0, 0.85, 0.6), Color(0.7, 1.0, 0.8), Color(0.8, 0.95, 1.0)][_rng.randi() % 3])
+	mat.set_shader_parameter("lit_ratio", _rng.randf_range(0.2, 0.55))
 	mat.set_shader_parameter("building_height", height)
-	mat.set_shader_parameter("floor_height", _rng.randf_range(3.1, 3.9))
-	mat.set_shader_parameter("window_span", _rng.randf_range(2.2, 3.2))
-	mat.set_shader_parameter("lit_ratio", _rng.randf_range(0.06, 0.30))
-	mat.set_shader_parameter("seed", _rng.randf() * 200.0)
+	mat.set_shader_parameter("seed", _rng.randf() * 50.0)
+	return mat
+
+
+## Wet concrete pavement.
+func _sidewalk_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = _concrete
+	mat.albedo_color = Color(0.5, 0.5, 0.52)
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3(0.25, 0.25, 0.25)
+	mat.roughness = 0.4
+	mat.clearcoat_enabled = true
+	mat.clearcoat = 0.8
+	mat.clearcoat_roughness = 0.08
 	return mat
 
 

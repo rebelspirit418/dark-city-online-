@@ -6,7 +6,7 @@ extends Node3D
 
 const BLOCK_SIZE := 46.0
 const ROAD_WIDTH := 14.0
-const GRID := 7
+const GRID := 13
 const SIDEWALK_HEIGHT := 0.16
 
 var _pole_mat: StandardMaterial3D
@@ -23,7 +23,7 @@ func _ready() -> void:
 	_head_mat.albedo_color = Color(1.0, 0.9, 0.7)
 	_head_mat.emission_enabled = true
 	_head_mat.emission = Color(1.0, 0.85, 0.55)
-	_head_mat.emission_energy_multiplier = 1.6
+	_head_mat.emission_energy_multiplier = 4.0
 
 	var extent := GRID * BLOCK_SIZE
 	var inner := BLOCK_SIZE - ROAD_WIDTH
@@ -38,9 +38,7 @@ func _ready() -> void:
 			for corner: Vector3 in [
 					Vector3(-offset, 0, -offset), Vector3(offset, 0, -offset),
 					Vector3(offset, 0, offset), Vector3(-offset, 0, offset)]:
-				_lamp(centre + corner)
-
-	_build_ramps()
+				_lamp(centre + corner, (gx + gz) % 2 == 0)
 
 
 ## Stunt ramps. Two on the quiet east-edge strip (no traffic - it's a natural
@@ -76,7 +74,7 @@ func _build_ramps() -> void:
 		add_child(body)
 
 
-func _lamp(base: Vector3) -> void:
+func _lamp(base: Vector3, with_light: bool) -> void:
 	var body := StaticBody3D.new()
 	body.position = base + Vector3(0.0, SIDEWALK_HEIGHT, 0.0)
 
@@ -99,6 +97,18 @@ func _lamp(base: Vector3) -> void:
 	head.position = Vector3(0.0, 4.5, 0.0)
 	body.add_child(head)
 
+	# Real light on the wet street (every other block, to keep the light count sane).
+	if with_light:
+		var light := OmniLight3D.new()
+		light.position = Vector3(0.0, 4.3, 0.0)
+		light.light_color = Color(0.78, 1.0, 0.82) if _rng_pick(base) else Color(1.0, 0.66, 0.34)
+		light.light_energy = 7.0
+		light.omni_range = 19.0
+		light.omni_attenuation = 1.3
+		light.light_volumetric_fog_energy = 1.6
+		light.shadow_enabled = false
+		body.add_child(light)
+
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(0.2, 4.4, 0.2)
@@ -107,3 +117,8 @@ func _lamp(base: Vector3) -> void:
 	body.add_child(col)
 
 	add_child(body)
+
+
+## Mix cold fluorescent green lamps with old sodium ones, fixed per lamp position.
+func _rng_pick(p: Vector3) -> bool:
+	return int(absf(p.x * 3.0 + p.z * 7.0)) % 3 == 0

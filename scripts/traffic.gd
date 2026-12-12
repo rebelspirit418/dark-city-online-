@@ -7,9 +7,9 @@ extends Node3D
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 
 const BLOCK_SIZE := 46.0
-const GRID := 7
+const GRID := 13
 const LANE_OFFSET := 3.5
-const CAR_COUNT := 22
+const CAR_COUNT := 60
 
 const TONES: Array[Color] = [
 	Color(0.85, 0.72, 0.12),  # taxi yellow

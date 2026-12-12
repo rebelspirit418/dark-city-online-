@@ -16,6 +16,7 @@ var driving: RigidBody3D = null
 
 func _ready() -> void:
 	add_to_group("game")
+	_setup_night()
 	# Cars sit in the world unattended until someone gets in.
 	for vehicle in get_tree().get_nodes_in_group("vehicle"):
 		vehicle.active = false
@@ -79,3 +80,37 @@ func _set_player_present(present: bool) -> void:
 	player.set_physics_process(present)
 	# Deferred because collision state can't change during a physics callback.
 	player.get_node("Collision").set_deferred("disabled", not present)
+
+
+## Always night, always raining, cold green grade; the sun becomes a weak moon.
+func _setup_night() -> void:
+	var we := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if we != null and we.environment != null:
+		var env := we.environment
+		NightMood.apply_environment(env)
+		var sky_mat := env.sky.sky_material as ProceduralSkyMaterial if env.sky != null else null
+		if sky_mat != null:
+			NightMood.apply_sky(sky_mat)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.42, 0.56, 0.48)
+		env.ambient_light_energy = 0.55
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun != null:
+		sun.light_color = Color(0.55, 0.75, 0.68)
+		sun.light_energy = 0.12
+		sun.rotation = Vector3(deg_to_rad(-38.0), deg_to_rad(30.0), 0.0)
+	var rain := RainFx.new()
+	rain.name = "Rain"
+	add_child(rain)
+	# HUD text in the same terminal font as the menus.
+	var hud := get_node_or_null("HUD")
+	if hud != null:
+		var theme := Theme.new()
+		theme.default_font = GraffitiStyle.font(GraffitiStyle.MONO_FONT)
+		for child in hud.get_children():
+			if child is Control:
+				child.theme = theme
+				child.add_theme_color_override("font_color", Color("8dffb0"))
+	var menu := preload("res://scripts/ui/title_menu.gd").new()
+	menu.name = "TitleMenu"
+	add_child(menu)
