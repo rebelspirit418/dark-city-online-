@@ -1,49 +1,30 @@
-# Unity generated
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Bb]uilds/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
-/[Mm]emoryCaptures/
-/[Rr]ecordings/
+# Godot 4 import cache and editor state (regenerated on open)
+.godot/
+/android/
 
-# Asset meta data should only be ignored when the corresponding asset is also ignored
-!/[Aa]ssets/**/*.meta
+# Older Godot versions / misc
+.import/
+export.cfg
+export_credentials.cfg
+*.tmp
+*.translation
 
-# IDE
-.vs/
-.vscode/
-.idea/
-*.csproj
-*.unityproj
-*.sln
-*.suo
-*.user
-*.userprefs
-*.pidb
-*.booproj
-*.svd
-*.pdb
-*.mdb
-*.opendb
-*.VC.db
+# C# / Mono
+.mono/
+data_*/
+mono_crash.*.json
 
-# Unity crash and build artifacts
-sysinfo.txt
+# Build exports
+/build/
+/export/
+/exports/
+*.pck
 *.apk
 *.aab
-*.unitypackage
-*.app
-crashlytics-build.properties
-/[Aa]ssets/[Ss]treamingAssets/aa/*
+*.exe
+*.dmg
 
-# OS
+# Editor and OS clutter
 .DS_Store
-Thumbs.db
-desktop.ini
-
-# Local secrets and personal settings
-.env
-*.local
+.vscode/
+*.swp
