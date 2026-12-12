@@ -20,3 +20,10 @@ GitHub Actions (`.github/workflows/build-windows.yml`) imports the project with 
 GDScript error), exports ONE file `DarkCityOnline.exe` (pck embedded) and uploads it to the `latest` release:
 https://github.com/rebelspirit418/dark-city-online-/releases/latest/download/DarkCityOnline.exe
 The user does not run Godot locally.
+
+## User feedback 2026-12-13 (binding, next steps)
+- Keep: night, rain, general player physics. Car physics stays as is (this is not a racing game).
+- Fix: the ground is a flat plane with no relief. Needs realistic terrain (hills, slopes, embankments), real kerbs and sidewalks, realistic buildings, shop signs.
+- Geography: the map is 4 small towns. Tall towers ONLY in each town centre (4 clusters on the whole map); everything else low-rise. Rivers with bridges, realistic layout.
+- Other characters: varied people, not the same mannequin.
+- Combat is mandatory (martial arts + guns, slow-mo), in the style of the mid-2000s simulated-city action games.
